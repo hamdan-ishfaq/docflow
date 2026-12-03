@@ -3,7 +3,11 @@ name = "docflow"
 version = "0.1.0"
 description = "Supply chain process intelligence on SAP S/4HANA-shaped data"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "dbt-duckdb>=1.11.1",
+    "duckdb>=2.0.1",
+    "pyarrow>=26.0.1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
