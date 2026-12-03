@@ -13,7 +13,7 @@ Ten phases. Each ends with something you can show and a test that proves it work
 | 6 | Order-to-cash | 1.5 wk | SD-shaped model and O2C tab |
 | 7 | Grounded assistant | 1.5 wk | **Ship point B** |
 | 8 | SAP integration and migration | 1 wk | OData-style API, sandbox adapter, readiness report |
-| 9 | Release | 0.5 wk | README with results, demo video, public repo |
+| 9 | Release | 0.5 wk | README with results, recorded demo video, public repo (no hosted demo) |
 
 Total: about 11 weeks part-time (estimate).
 
@@ -27,7 +27,7 @@ Total: about 11 weeks part-time (estimate).
 - [x] GitHub repo with `main` and `develop`, milestones per phase
 - [ ] `pyproject.toml` with uv, ruff, mypy, pytest; `make` targets (`setup`, `data`, `build`, `test`, `serve`)
 - [ ] GitHub Actions: lint, type check, tests on every push
-- [ ] `.env.example`, `CONTRIBUTING`-style notes in the README (branching, commits)
+- [ ] `.env.example` with `GROQ_API_KEY`; branching and commit notes in the README
 
 **Done when:** CI is green on an empty test suite plus one real test.
 
@@ -128,7 +128,7 @@ Total: about 11 weeks part-time (estimate).
 
 - [ ] Write 10–15 short SAP MM/SD notes in `notes/` from public SAP Learning material
 - [ ] Tools: `get_item_history`, `check_item`, `exception_stats`, `search_notes` (BM25)
-- [ ] Tool-calling loop with an OpenAI-compatible client; Ollama by default
+- [ ] Tool-calling loop on the Groq API (OpenAI-compatible endpoint); key from `.env`; response cache for evaluation runs
 - [ ] Answer checker: every cited ID must exist in tool results, else refuse
 - [ ] `POST /ask` and the dashboard panel
 - [ ] `eval/questions.jsonl`: 35 answerable, 15 unanswerable; `eval/assistant.py` scores grounding, correctness, refusals
@@ -152,8 +152,10 @@ Total: about 11 weeks part-time (estimate).
 - [ ] Architecture diagram and dbt lineage screenshot
 - [ ] `docs/FAILURES.md` complete
 - [ ] 3-minute demo video: one exception from KPI to evidence to assistant answer
-- [ ] Dataset credits and licences; "not affiliated with SAP SE"; pm4py AGPL note
+- [ ] Dataset credits and licences; "not affiliated with SAP SE"; pm4py and scikit-survival licence notes
 - [ ] Tag `v1.0.0`, make the repo public, pin it on your profile
+
+**Done when:** the repo is public with results in the README and the demo video linked. Nothing is hosted; the project is finished at this point.
 
 ---
 

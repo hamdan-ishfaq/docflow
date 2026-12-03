@@ -58,7 +58,7 @@ S/4HANA blocks invoices for price, quantity, date and quality variances, and rel
 
 - No connection to a live SAP system and no writes back to SAP.
 - No invoice OCR, no planning (demand forecasting, MRP, IBP): planning lives in a separate project.
-- No production deployment, user management or multi-tenancy.
+- No hosted or always-on demo, and no user management or multi-tenancy. The finished deliverable is the repo running locally plus a recorded demo video.
 - The language model never decides a status. Rules decide; the model explains.
 - No absolute money savings. P2P amounts are anonymised, so DocFlow reports shares, ratios and days.
 

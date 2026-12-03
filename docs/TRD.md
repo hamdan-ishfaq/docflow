@@ -27,7 +27,7 @@ The logs are not SAP tables, so DocFlow rebuilds them. Table names follow S/4HAN
 | `matdoc` | Material document (replaces MKPF/MSEG in S/4HANA) | Goods-receipt events, movement type 101, reversal 102 |
 | `rbkp`, `rseg` | Supplier invoice header and item | Invoice-receipt events, vendor-created invoices, cancellations, payment-block events |
 | `acdoca` (lite) | Universal journal line, vendor open item | Clear Invoice events: clearing document and clearing date |
-| `but000`, `lfa1` | Business Partner (leading object in S/4HANA); LFA1 as a compatibility view | Vendor ID and name, BP role FLVN01 |
+| `but000`, `lfa1` | Business Partner is the leading object in S/4HANA; LFA1 still exists and is kept in sync through Customer-Vendor Integration (CVI) | Vendor ID and name, BP role FLVN01, BP-to-vendor link |
 | `docflow` | Generic document flow (like SD's VBFA, applied to P2P) | Predecessor → successor links between PO item, GR, invoice, clearing |
 
 **Field facts to verify in phase 1, not assume.** The activity list (expected to include Create Purchase Order Item, Vendor creates invoice, Record Goods Receipt, Record Invoice Receipt, Remove Payment Block, Change Price, Change Quantity, Clear Invoice, Cancel Invoice Receipt, Delete Purchase Order Item) and the event attributes (timestamp, user, Cumulative net worth (EUR)). The key open question: **can separate GR and invoice values be recovered from the cumulative value?** If not, value rules fall back to sequence rules, and the README says so.
@@ -72,7 +72,7 @@ The rules engine is the only component that sets an item's status. The predictio
 | Event logs, process mining | pm4py (XES parsing, discovery, conformance) |
 | Prediction | scikit-survival (survival models), scikit-learn |
 | API | FastAPI, Pydantic v2 |
-| Assistant | OpenAI-compatible client; local model through Ollama by default; plain tool-calling loop |
+| Assistant | Groq API (free tier) through its OpenAI-compatible endpoint; model name set in config; plain tool-calling loop |
 | Dashboard | React, Vite, TypeScript, TanStack Query, Recharts |
 | Ops | Docker Compose, GitHub Actions (lint, type check, tests, dbt build on a sample) |
 
@@ -131,6 +131,8 @@ Every reason code has a unit test with a hand-built history. Hypothesis property
 - Notes: a short set of SAP MM/SD notes written for this repo from public SAP Learning material (MRBR, blocking reasons, GR-based IV, tolerance keys, document flow), searched with BM25. No vector database needed at this size.
 - Every answer cites event IDs or rule codes. If tools return nothing, it says so.
 - Output is checked after generation: every cited ID must exist in the tool results, or the answer is replaced with a refusal.
+- Provider: Groq, called with the OpenAI client at Groq's OpenAI-compatible base URL. The key is read from `GROQ_API_KEY` in `.env` (gitignored). Only the question and tool results are sent, and those come from public, anonymised or simulated data.
+- Free-tier rate limits: the evaluation script throttles requests and caches responses by prompt hash, so reruns don't spend quota.
 
 ### 5.7 API
 
@@ -191,5 +193,6 @@ Every number in the README comes from a script in `eval/`.
 | Anonymised amounts | No real euro figures | Report shares, ratios and days only |
 | O2C data is simulated | Findings are not real-world | Label it everywhere; use it to show the engine generalises |
 | Original BPI 2019 licence restrictive | Cannot publish derived sample | Switch to the CC BY 4.0 OCEL derivative |
-| pm4py is AGPL-3.0 | Copyleft on the combined work | Repo source is public; note it in the README |
+| pm4py (AGPL-3.0) and scikit-survival (GPL-3.0) are copyleft | Copyleft on the combined work | Repo source is public; note both in the README |
+| Groq free-tier limits or model changes | Assistant evaluation stalls | Throttle and cache; model name in config, not code |
 | Scope creep | Nothing finished | Ship points A and B; cut order in the PRD |

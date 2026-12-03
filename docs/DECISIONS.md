@@ -67,7 +67,7 @@
 **Revisit if:** The code is ever reused in a closed-source setting.
 
 ## D-005: Assistant design
-**Date:** 2026-12-03 · **Status:** Accepted
+**Date:** 2026-12-03 · **Status:** Accepted; provider choice superseded by D-007
 
 **Context:** The assistant explains statuses; it must never decide them or invent evidence. Must run at zero cost.
 
@@ -98,3 +98,19 @@
 **Why not LFS:** Size and licence risk for no real benefit.
 **Consequences:** CI runs on the sample; full-data results come from local runs.
 **Revisit if:** The licence turns out to forbid derived samples: generate the CI fixture synthetically.
+
+## D-007: LLM provider for the assistant
+**Date:** 2026-12-03 · **Status:** Accepted (supersedes the Ollama default in D-005)
+
+**Context:** The assistant only needs to work for development, evaluation and a recorded demo; nothing is hosted. A local model on a 6 GB GPU limits model size and tool-calling quality.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| Groq API, free tier, OpenAI-compatible endpoint | Larger models with tool calling; fast; no local GPU load; same client code | Rate limits; needs a key and network; model list changes | Low |
+| Local model through Ollama | Offline, no key, no limits | Small models on 6 GB; weaker tool calling | Low |
+
+**Decision:** Groq through the OpenAI client at Groq's OpenAI-compatible base URL. Key in `GROQ_API_KEY` (`.env`, gitignored); model name in config.
+**Why:** Better tool calling for the same zero cost, and the plain loop from D-005 does not change.
+**Why not Ollama:** Model quality on 6 GB would weaken the grounding results the evaluation reports.
+**Consequences:** Evaluation runs are throttled and cached to stay within free-tier limits. Only questions and tool results from public, anonymised or simulated data leave the machine.
+**Revisit if:** Free-tier limits block the 50-question evaluation, or the chosen model is withdrawn.
