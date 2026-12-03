@@ -9,7 +9,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-RAW_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
+from docflow.paths import RAW_DIR
+
 CHUNK = 1 << 20
 
 
