@@ -8,9 +8,12 @@ from typing import Annotated, Any, Literal
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from docflow.api.db import cursor, rows
 from docflow.api.filters import Filters, filters
+from docflow.migration.checks import FINDINGS
+from docflow.paths import ROOT
 
 app = FastAPI(title="DocFlow", version="0.1.0", description=__doc__)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
@@ -74,7 +77,10 @@ def kpis(cur: Cursor, f: Filtered) -> dict[str, Any]:
         f"""
         select
             count(*) as items,
+            count(*) filter (where status = 'CLEAN') as clean,
             count(*) filter (where status = 'EXCEPTION') as exceptions,
+            count(*) filter (where status = 'OPEN') as open,
+            count(*) filter (where status = 'CLOSED') as closed,
             round(100.0 * count(*) filter (where status = 'CLEAN' and flow <> 'Consignment')
                   / nullif(count(*) filter (where status in ('CLEAN', 'EXCEPTION')
                                             and flow <> 'Consignment'), 0), 1)
@@ -220,6 +226,16 @@ def migration(
         )
     except duckdb.CatalogException as exc:
         raise HTTPException(503, "run `python -m docflow.migration` first") from exc
+    cutover = summary[0]["cutover"] if summary else None
+    seen = {s["finding"] for s in summary}
+    for code, (area, _) in FINDINGS.items():  # a check that finds nothing is a result too
+        if code not in seen:
+            kind = "VENDOR" if area == "Business Partner" else "PO_ITEM"
+            summary.append({"finding": code, "object_type": kind, "count": 0, "cutover": cutover})
+    for s in summary:
+        s["area"], s["meaning"] = FINDINGS.get(s["finding"], ("", ""))
+    order = list(FINDINGS)
+    summary.sort(key=lambda s: order.index(s["finding"]) if s["finding"] in order else len(order))
     where, params = ("finding = ?", [finding]) if finding else ("true", [])
     page = rows(
         cur,
@@ -228,3 +244,9 @@ def migration(
         [*params, limit, offset],
     )
     return {"summary": summary, "findings": page}
+
+
+# The built dashboard (web/dist), served last so API routes win.
+_WEB = ROOT / "web" / "dist"
+if _WEB.is_dir():
+    app.mount("/", StaticFiles(directory=_WEB, html=True), name="web")
