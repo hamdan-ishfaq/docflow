@@ -1,120 +1,124 @@
 # DocFlow: Product Requirements
 
-DocFlow follows purchase orders and sales orders through their SAP document flow, finds where the process breaks, and explains each case with the events that prove it.
+DocFlow follows purchase-order items through their S/4HANA document flow, decides whether each one matched cleanly, flags control breaches, and reports what would block a move from ECC to S/4HANA. Every finding links to the events that prove it.
 
-- **Source-to-pay (real data):** the BPI Challenge 2019 event log, 251,734 purchase-order items from a multinational coatings company, rebuilt into S/4HANA-shaped tables. It finds three-way-match exceptions, after-the-fact POs, rework and segregation-of-duties conflicts.
-- **Order-to-cash (simulated data):** the OCEL 2.0 Order Management log, rebuilt into SD-shaped tables (order, delivery, billing, document flow). It measures order cycle time, on-time delivery and where orders stall.
-- **One model, one engine:** both processes land in the same document-flow model, so one rules engine, one process-mining layer, one dashboard and one assistant cover both.
+- **Source-to-pay on real data:** the BPI Challenge 2019 event log, 251,734 purchase-order items from a multinational coatings company, rebuilt into S/4HANA-shaped tables (EKKO, EKPO, EKBE, MATDOC, RBKP/RSEG, Business Partner, ACDOCA-lite).
+- **Match and control rules:** three-way-match status per item with SAP-style reason codes, after-the-fact POs, segregation-of-duties conflicts and rework.
+- **Migration readiness:** the checks an S/4HANA conversion team runs before cut-over: vendor data that would fail Business Partner conversion, open items at the cut-over date, and orphan documents.
 
-This is a learning and portfolio project, not a product. It is not affiliated with SAP SE. P2P amounts are anonymised by the dataset publisher; O2C data is simulated.
+This is a learning and portfolio project, not a product. It is not affiliated with SAP SE. Amounts are anonymised by the dataset publisher.
 
 ## 1. Why this problem
+
+### Who it is for
+
+DocFlow is a portfolio project for an entry-level **SAP functional consultant role (MM first; SD and Ariba next)** at an SAP implementation partner. It is built to show, in an interview, functional understanding of procure-to-pay in S/4HANA, backed by the author's data background. It is not meant to show AI or ML skills; other projects already do that.
+
+### Hiring evidence
+
+Checked against job postings and company pages in December 2026, with Systems Limited (Pakistan, SAP Gold Partner) as the reference employer:
+
+| Finding | Evidence | What it means for DocFlow |
+|---|---|---|
+| Fresh graduates enter through a general one-year Management Trainee programme open to IT, technology, business and management graduates; hiring is a test (aptitude, technical) plus interviews | [Systems Limited trainees](https://www.systemsltd.com/trainees), [Glassdoor interview reports](https://www.glassdoor.com/Interview/Systems-Limited-Interview-Questions-E134601.htm) | A project does not get a fresh graduate hired. It helps in interviews and in being placed in the SAP practice and the right module |
+| SAP posts are for experienced hires: FICO (8–10 yrs, two full S/4HANA cycles), ABAP (5–6 yrs), BW, PS/PM; 60–70% onsite travel, Middle East experience preferred | [FICO](https://freehire.me/jobs/sap-fico-consultant-systems-limited-eb5lplwk), [ABAP](https://freehire.me/jobs/sap-abap-consultant-systems-limited-mtjziebo) | No public fresher SAP posting to copy, so the senior posts show what the practice values |
+| Even the ABAP post asks for **understanding of FI, MM and SD processes**, S/4HANA **greenfield/brownfield** projects, and **OData** | [ABAP](https://freehire.me/jobs/sap-abap-consultant-systems-limited-mtjziebo) | Process knowledge comes first. Migration and OData are worth building; ML is not |
+| The practice's work is S/4HANA implementation, ECC → S/4HANA conversion (e.g. Wafi Energy, RISE, five months) and managed services | [SAP alliance](https://www.systemsltd.com/sap-alliance), [Wafi Energy case study](https://www.systemsltd.com/case-studies/wafi-energy-sap-s4hana-conversion) | Junior functional staff typically start on data migration, testing and support, so migration readiness moves from "nice to have" to core |
+| S/4HANA MM roles elsewhere ask for procurement and inventory, vendor master data, FI integration and S/4HANA data migration | [Fujitsu](https://www.jobs.global.fujitsu.com/job/SAP-S4HANA-MM-Senior-Functional-Consultant-6080/6080-en_US), [HCLTech](https://careers.hcltech.com/job/SAP-S4HANA-Materials-Management-Product-Specialist/1363961355/) | Same priorities outside Pakistan |
+| Entry-level SAP programmes elsewhere require no prior SAP experience; certification is a plus | [SAP Young Professionals](https://www.sap.com/mena/training-certification/digital-skills-center.html) | The project complements a certification (C_TS452, S/4HANA Sourcing and Procurement); it does not replace one |
+
+**Conclusion:** the features that matter for this audience are the ones a functional consultant would recognise: match logic, tolerance keys, GR-based invoice verification, controls, Business Partner conversion and cut-over data. Prediction, an LLM assistant and deep process mining do not appear in any of these postings, so they are out of scope (section 3).
 
 ### Business demand
 
 | Signal | Figure | Why it matters | Source |
 |---|---|---|---|
+| S/4HANA migration wave | ECC mainstream maintenance ends 31 Dec 2027; 39% of ECC customers had moved by end of 2024 (Gartner) | Conversion projects need clean data and process analysis now | [BMC](https://www.bmc.com/blogs/sap-ecc-2027-job-scheduling-readiness/), [CIO](https://www.cio.com/article/4000543/) |
 | AP performance gap | Top performers process an invoice for $2.78 in 3.1 days; average is $10.89 and 10.9 days (Ardent Partners, 2025) | Match exceptions are the main driver of that gap | [Corpay](https://www.corpay.com/it/resources/blog/ap-team-productivity-benchmarks) |
 | Automation ceiling | Average touchless invoice rate is 60% (Hackett Group, 2025) | About 4 in 10 invoices still need a person | [Corpay](https://www.corpay.com/sv/resources/blog/accounts-payable-kpis) |
-| S/4HANA migration wave | ECC mainstream maintenance ends 31 Dec 2027; 39% of ECC customers had moved by end of 2024 (Gartner) | Migration projects need process analysis and clean data now | [BMC](https://www.bmc.com/blogs/sap-ecc-2027-job-scheduling-readiness/), [CIO](https://www.cio.com/article/4000543/) |
-| Process mining growth | $1.4B in 2024, projected $21.9B by 2030; procurement the largest application at 22.3% (Grand View Research) | Procurement is where companies apply process analytics first. Forecasts vary widely between firms: read as direction | [Grand View Research](https://www.grandviewresearch.com/industry-analysis/process-mining-software-market-report) |
-
-### Hiring demand
-
-Checked against job postings in December 2026:
-
-- **S/4HANA MM roles** ask for procurement and inventory, vendor master data, integration with FI, SD, PP and EWM, and S/4HANA data migration ([Fujitsu](https://www.jobs.global.fujitsu.com/job/SAP-S4HANA-MM-Senior-Functional-Consultant-6080/6080-en_US), [HCLTech](https://careers.hcltech.com/job/SAP-S4HANA-Materials-Management-Product-Specialist/1363961355/)).
-- **Supply chain analyst roles** list ERP, SQL and BI tools as near-universal, with Python, forecasting and S&OP as common extras ([LHH](https://www.lhh.com/us/en/insights/job-descriptions/supply-chain-analyst/), [Insight Global](https://insightglobal.com/jobs/find_a_job/texas/irving/supply-chain-analyst-ai-data/job-530018/)).
-- **Process mining** rarely appears as a requirement in analyst postings. DocFlow treats it as the differentiator. SQL, data modelling and SAP process knowledge are the baseline, so they get the most care.
 
 ### What SAP already does
 
-S/4HANA blocks invoices for price, quantity, date and quality variances, and releases them through MRBR ([SAP Learning](https://learning.sap.com/courses/invoice-verification-in-sap-s-4hana/releasing-blocked-invoices-1)). SD shows one order's document flow. Neither answers the questions DocFlow does: which exceptions keep recurring, for which vendors, spend areas and users, how far the real process strays from the designed one, and what it costs in days.
+S/4HANA blocks invoices for price, quantity, date and quality variances, and releases them through MRBR ([SAP Learning](https://learning.sap.com/courses/invoice-verification-in-sap-s-4hana/releasing-blocked-invoices-1)). It does not answer which exceptions keep recurring, for which vendors, spend areas and users, or which open items and vendor records will cause trouble at cut-over. DocFlow does, on a real log.
 
 ## 2. Users
 
+The users below are the roles a functional consultant works with; the demo is told from their point of view.
+
 | User | Their question | What DocFlow gives them |
 |---|---|---|
-| AP clerk | Why is this invoice stuck, and what do I do? | Item explanation: which check failed, the evidence, the usual fix |
-| Buyer | Which of my POs cause invoice problems? | Exceptions by buyer, vendor and pattern (price change after PO, partial GR, retro PO) |
-| Procurement / AP lead | Where is P2P leaking, and is it improving? | First-pass match rate, touchless rate, invoice-to-pay days, by company, spend area and month |
-| Order management lead | Which orders ship late, and where do they wait? | Order cycle time, on-time rate, stall points by product and customer group |
-| Internal auditor | Are controls followed? | After-the-fact POs, segregation-of-duties conflicts, each with evidence |
-| SAP functional consultant / migration team | What should change in configuration or data before go-live? | Tolerance and GR-based IV evidence; migration readiness checks on vendor and open-item data |
+| SAP functional consultant / migration team | What must be cleaned or closed before go-live, and which configuration causes the most blocks? | Migration readiness report; exceptions by reason code and tolerance setting |
+| AP clerk | Why is this invoice stuck? | Item view: which check failed and the events behind it |
+| Buyer | Which of my POs cause invoice problems? | Exceptions by buyer, vendor and pattern (price change after GR, retro PO) |
+| Procurement / AP lead | Where is P2P leaking? | First-pass match rate, touchless rate, invoice-to-clear days by company, spend area and month |
+| Internal auditor | Are controls followed? | After-the-fact POs and segregation-of-duties conflicts, each with evidence |
 
 ## 3. Goals and non-goals
 
 **Goals**
 
 1. Give every P2P item exactly one match status and reason, under its own matching flow (3-way invoice after GR, 3-way invoice before GR, 2-way, consignment).
-2. Flag control breaches: after-the-fact POs and segregation-of-duties conflicts.
-3. Show how the real process differs from the designed one, per flow, for P2P and O2C.
-4. Measure cycle times and on-time performance, and show where they concentrate.
-5. Estimate how long an open invoice will take to clear, with a measured baseline.
-6. Answer "why is this item stuck?" using the item's own events, never a guess.
-7. Expose the data through APIs shaped like S/4HANA's, and show the same checks working on an SAP sandbox API response.
+2. Flag control breaches: after-the-fact POs, segregation-of-duties conflicts and rework.
+3. Report migration readiness for a chosen cut-over date: vendor master issues, open items by type, orphan documents.
+4. Show KPIs and exceptions in one screen, with a drill-down to any item's document flow.
+5. Expose purchase-order data through an API shaped like S/4HANA's OData purchase-order service.
 
 **Non-goals**
 
 - No connection to a live SAP system and no writes back to SAP.
-- No invoice OCR, no planning (demand forecasting, MRP, IBP): planning lives in a separate project.
-- No hosted or always-on demo, and no user management or multi-tenancy. The finished deliverable is the repo running locally plus a recorded demo video.
-- The language model never decides a status. Rules decide; the model explains.
-- No absolute money savings. P2P amounts are anonymised, so DocFlow reports shares, ratios and days.
+- No ML prediction and no LLM assistant. They do not appear in the target postings, and the author's other projects already show AI work.
+- No order-to-cash in the first release. The author's internship already covers SD; O2C is optional later work (P2).
+- No invoice OCR and no planning (demand forecasting, MRP, IBP).
+- No hosted demo and no user management. The deliverable is the repo running locally plus a recorded demo video.
+- No absolute money savings. Amounts are anonymised, so DocFlow reports shares, ratios and days.
 
 ## 4. Features
 
-P0 makes the project credible. P1 makes it stand out. P2 only if time allows.
+P0 is the first release. P1 is worth adding once P0 is shown. P2 only if time allows.
 
 | Pri | Module | Feature | Done when |
 |---|---|---|---|
-| P0 | Foundation | S/4HANA-shaped P2P model: EKKO, EKPO, EKBE, MATDOC, RBKP/RSEG, Business Partner, ACDOCA-lite | Any PO item traces PO → GR → invoice → clearing in one SQL query |
-| P0 | Foundation | Data-quality gate on every load | Counts match the published totals; a failed check stops the load |
-| P0 | Source-to-pay | Match rules engine with SAP-style reason codes | Every item has one status; agreement with a 200-item hand-labelled sample is reported |
-| P0 | Source-to-pay | Control checks: after-the-fact PO, segregation of duties | Each flag lists the events behind it |
-| P0 | Dashboard | KPIs, exceptions by reason, vendor, company, spend area, month | "Top 10 vendors by exception count" in one click |
-| P0 | Dashboard | Item drill-down: document-flow timeline with the failed check highlighted | Any item ID opens its full history |
-| P1 | Process mining | Variants, happy-path conformance, rework and bottleneck views | Top variants with their share; where items leave the happy path |
-| P1 | Prediction | Invoice time-to-clear, survival model | Beats a median-by-segment baseline on a time-based test split |
-| P1 | Order-to-cash | SD-shaped model (VBAK/VBAP, LIKP/LIPS, VBRK/VBRP, VBFA) from OCEL 2.0 | Any order traces order → delivery → billing |
-| P1 | Order-to-cash | Cycle time, on-time rate, stall points, object-centric variants | Dashboard tab with the same filters as P2P |
-| P1 | Assistant | "Why is this stuck?" with cited events and rule codes | Every claim cites an event or rule; declines when data is missing |
-| P1 | Integration | OData-style read API shaped like S/4HANA purchase-order and sales-order APIs | Endpoints, field names and paging follow the S/4HANA API pattern |
-| P2 | Integration | Adapter for the SAP Business Accelerator Hub sandbox | The match engine runs on a sandbox purchase-order response |
-| P2 | Migration | Readiness report: BP conversion checks, open-item quality, orphan documents | Each finding links to the rows behind it |
-| P2 | Source-to-pay | Configuration advice (tolerance keys, GR-based IV) | Each line links to the items behind it |
-| P2 | Prediction | Exception risk at PO creation | Calibrated; beats the vendor's historical rate |
+| P0 | Foundation | S/4HANA-shaped P2P model: EKKO, EKPO, EKBE, MATDOC, RBKP/RSEG, Business Partner/CVI, ACDOCA-lite, document flow | Any PO item traces PO → GR → invoice → clearing in one SQL query (**done**) |
+| P0 | Foundation | Data-quality gate on every load | Counts match the published totals; a failed check stops the build (**done**) |
+| P0 | Source-to-pay | Match rules with SAP-style reason codes and tolerance settings | Every item has one status; agreement with a 200-item hand-labelled sample is reported |
+| P0 | Source-to-pay | Control checks: after-the-fact PO, segregation of duties, rework | Each flag lists the events behind it |
+| P0 | Migration | Readiness report for a cut-over date: Business Partner conversion checks, open items by type, orphan documents | One command produces the report; each finding links to its rows |
+| P0 | Dashboard | One screen: KPIs, exceptions by reason and vendor, filters, item drill-down timeline | "Top 10 vendors by exception count" and one item's evidence in two clicks |
+| P1 | Integration | OData-style read API: `PurchaseOrder`, `PurchaseOrderItem` with S/4HANA API field names | `$filter`, `$top`, `$skip`, `$select` work and follow the S/4HANA API pattern |
+| P1 | Source-to-pay | Configuration advice: spend areas where a tolerance or GR-based IV change would remove most blocks | Each line links to the items behind it |
+| P2 | Integration | Adapter for the SAP Business Accelerator Hub sandbox purchase-order API | The match rules run on a sandbox response |
+| P2 | Process mining | Variant table and happy-path share per flow, in SQL | Top variants with their share |
+| P2 | Order-to-cash | SD-shaped model (VBAK/VBAP, LIKP/LIPS, VBRK/VBRP) from the OCEL 2.0 Order Management log | Any order traces order → delivery → billing |
 
 ## 5. Success metrics
 
-Targets are set once a baseline is measured. Every number comes from a script in the repo.
+Every number comes from a script in the repo.
 
 | Metric | How it is measured |
 |---|---|
 | Rule agreement | Agreement with a 200-item stratified, hand-labelled sample, per flow |
 | Coverage | Share of the 251,734 items that get a status (target: all) |
-| Prediction quality | MAE in days and concordance index on the last months, against the median baseline |
-| Assistant grounding | Share of answers whose every claim cites a real event or rule, on a fixed 50-question set |
-| Assistant refusals | Share of unanswerable questions correctly declined |
+| Migration findings | Count of each finding type at the chosen cut-over date, with a hand check of 20 findings per type |
+| Tolerance sensitivity | First-pass match rate at two or three tolerance settings |
 | Speed | Seconds to load the main view and one drill-down |
 
 ## 6. Skills this demonstrates
 
+Ordered by weight for an SAP functional role.
+
 | Area | Where |
 |---|---|
-| SAP MM / invoice verification | Match engine, reason codes, tolerance settings |
-| SAP SD / order-to-cash | O2C model and document flow |
-| S/4HANA data model and migration | MATDOC, Business Partner, ACDOCA; readiness report |
-| Internal control / audit | Retro POs, segregation of duties |
-| Data engineering | Raw-to-model pipeline with tests and lineage |
-| Process mining | Variants, conformance, object-centric views |
-| Analytics | KPI dashboard by business unit and month |
-| Applied ML | Survival model, time split, baseline |
-| Grounded AI | Tool-calling assistant with citations and an evaluation set |
-| Integration | S/4HANA-style OData API, SAP sandbox adapter |
+| SAP MM: procure-to-pay, invoice verification | Match rules, reason codes, tolerance keys, GR-based IV, MRBR-style blocks |
+| S/4HANA data model | MATDOC vs MKPF/MSEG, Business Partner and CVI, ACDOCA, document flow; `MAPPING.md` |
+| S/4HANA migration | Readiness report: BP conversion, open items at cut-over, orphan documents |
+| Internal control / audit | Retro POs, segregation of duties, rework |
+| Integration | S/4HANA-style OData API |
+| SQL and data modelling | dbt staging → SAP-shaped tables with tests and lineage |
+| Reporting | KPI and exception dashboard |
 
 ## 7. Scope guard
 
-- **Ship point A (end of phase 3):** P2P model, rules, controls, dashboard. Worth showing on its own.
-- **Ship point B (end of phase 7):** process mining, prediction, O2C, assistant.
-- If time runs short, cut in this order: P2 features, then O2C, then prediction. Never cut tests or the evaluation.
+- **Ship point A (about 4–5 weeks part-time, estimate):** match and control rules, migration readiness, one-screen dashboard on top of the finished data model. This is the release to show in interviews.
+- **Ship point B (optional):** OData API and configuration advice.
+- If time runs short, cut in this order: P2, then configuration advice, then the OData API. Never cut tests, the hand-labelled evaluation or migration readiness.
+- Time saved goes to the C_TS452 certification, not to new features.

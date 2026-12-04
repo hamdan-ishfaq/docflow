@@ -1,7 +1,7 @@
 # Decisions
 
 ## D-001: Product scope
-**Date:** 2026-12-03 · **Status:** Accepted
+**Date:** 2026-12-03 · **Status:** Superseded by D-008
 
 **Context:** The first draft (MatchPoint) covered P2P exceptions only. Earlier projects already cover P2P exception triage on simulated data. This one needs to add real process data, process mining, order-to-cash, audit controls and S/4HANA data-model depth.
 
@@ -51,7 +51,7 @@
 **Revisit if:** Phase 3 runs more than a week over: ship a Streamlit view first and port later.
 
 ## D-004: Process mining library
-**Date:** 2026-12-03 · **Status:** Accepted
+**Date:** 2026-12-03 · **Status:** Deferred by D-008 (process mining is P2; ingestion uses an own XES parser)
 
 **Context:** Needs XES and OCEL 2.0 parsing, variants, token-based replay and object-centric views.
 
@@ -67,7 +67,7 @@
 **Revisit if:** The code is ever reused in a closed-source setting.
 
 ## D-005: Assistant design
-**Date:** 2026-12-03 · **Status:** Accepted; provider choice superseded by D-007
+**Date:** 2026-12-03 · **Status:** Deferred by D-008 (no assistant in scope); provider choice superseded by D-007
 
 **Context:** The assistant explains statuses; it must never decide them or invent evidence. Must run at zero cost.
 
@@ -100,7 +100,7 @@
 **Revisit if:** The licence turns out to forbid derived samples: generate the CI fixture synthetically.
 
 ## D-007: LLM provider for the assistant
-**Date:** 2026-12-03 · **Status:** Accepted (supersedes the Ollama default in D-005)
+**Date:** 2026-12-03 · **Status:** Deferred by D-008 (no assistant in scope); supersedes the Ollama default in D-005
 
 **Context:** The assistant only needs to work for development, evaluation and a recorded demo; nothing is hosted. A local model on a 6 GB GPU limits model size and tool-calling quality.
 
@@ -114,3 +114,20 @@
 **Why not Ollama:** Model quality on 6 GB would weaken the grounding results the evaluation reports.
 **Consequences:** Evaluation runs are throttled and cached to stay within free-tier limits. Only questions and tool results from public, anonymised or simulated data leave the machine.
 **Revisit if:** Free-tier limits block the 50-question evaluation, or the chosen model is withdrawn.
+
+## D-008: Narrow scope to an SAP functional portfolio
+**Date:** 2026-12-04 · **Status:** Accepted (supersedes D-001)
+
+**Context:** The target is an entry-level SAP functional role (MM first, then SD or Ariba) at an SAP implementation partner. Postings and company pages checked in December 2026 (Systems Limited as reference; see PRD section 1) show freshers hired through a general trainee programme, and SAP posts that value process knowledge, S/4HANA migration (greenfield/brownfield) and OData. None mention ML prediction, LLM assistants or process mining. The author's other projects already show AI work, and Phase 1 is done.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| Keep D-001 scope (P2P + O2C, mining, prediction, assistant) | Broad | ~11 wk; most of it does not count for a functional role; AI-heavy CV gets heavier | ~11 wk (estimate) |
+| P2P rules + controls + migration readiness + one-screen dashboard; OData P1 | Every feature maps to functional or migration work; uses the finished data model | One process only; less visual | ~4–5 wk (estimate) |
+| Stop after Phase 1 | No more time spent | No rules or migration story to tell in an interview | 0 |
+
+**Decision:** The second option. Migration readiness moves from P2 to P0. Prediction and the assistant are dropped; process mining and O2C become P2.
+**Why:** It is the shortest path to a project a functional interviewer recognises, and it leaves time for the C_TS452 certification.
+**Why not the others:** The original scope spends most of its time on skills the target roles do not ask for. Stopping now leaves only a data model.
+**Consequences:** pm4py, scikit-survival and Groq are no longer dependencies; D-004, D-005 and D-007 are deferred. The plan is re-cut into fewer phases.
+**Revisit if:** The target changes to SAP analytics or data roles, where process mining and prediction would count again.
