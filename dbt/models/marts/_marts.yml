@@ -48,3 +48,9 @@ models:
         data_tests: [unique, not_null]
       - name: invoice_to_clear_days
         description: Days from the first invoice receipt to the first clearing after it.
+  - name: mart_config_advice
+    description: Per spend area and 3-way flow, block rate and blocked item-days, and invoices paid before GR. Ranks where to review tolerance keys and GR-based IV.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [spend_area, flow]
