@@ -24,6 +24,7 @@ def test_kpis_cover_every_sample_item(client):
     assert 0 < k["first_pass_match_rate"] < 100
     assert 0 < k["touchless_rate"] < 100
     assert k["invoice_to_clear_days_median"] > 0
+    assert k["clean"] + k["exceptions"] + k["open"] + k["closed"] == k["items"]
 
 
 def test_kpis_respect_filters(client):
@@ -84,6 +85,8 @@ def test_migration_summary_and_page(client):
     body = client.get("/migration", params={"finding": "OPEN_PO", "limit": 5}).json()
     assert any(s["finding"] == "OPEN_PO" for s in body["summary"])
     assert body["findings"] and all(f["finding"] == "OPEN_PO" for f in body["findings"])
+    assert all(s["area"] and s["meaning"] for s in body["summary"])
+    assert len(body["summary"]) == 11  # zero-count findings are listed too
 
 
 def test_filter_values(client):
