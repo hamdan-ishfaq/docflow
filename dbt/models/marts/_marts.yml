@@ -41,3 +41,10 @@ models:
               arguments:
                 to: ref('ekpo')
                 field: case_id
+  - name: mart_items
+    description: One row per PO item with filters, status, flags and KPI inputs for the API.
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: invoice_to_clear_days
+        description: Days from the first invoice receipt to the first clearing after it.
