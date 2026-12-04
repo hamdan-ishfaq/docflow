@@ -1,0 +1,9 @@
+docflow:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DOCFLOW_DB', 'data/docflow.duckdb') }}"
+      threads: 4
+      settings:
+        TimeZone: UTC

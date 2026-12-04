@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: main
+    description: Event logs exactly as published, loaded by `python -m docflow.ingest`.
+    tables:
+      - name: raw_p2p_cases
+        description: One row per BPI 2019 trace (purchase-order item) with its case attributes.
+      - name: raw_p2p_events
+        description: One row per BPI 2019 event, in file order. event_id is the file position.

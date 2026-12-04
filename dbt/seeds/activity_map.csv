@@ -1,0 +1,43 @@
+activity,event_class,sap_transaction,is_manual_touch
+Create Purchase Requisition Item,pr_create,ME51N,false
+Release Purchase Requisition,pr_release,ME54N,false
+Create Purchase Order Item,po_create,ME21N,false
+Release Purchase Order,po_release,ME29N,false
+Change Approval for Purchase Order,po_change_other,ME29N,true
+Change Price,po_change_price,ME22N,true
+Change Quantity,po_change_qty,ME22N,true
+Change Delivery Indicator,po_change_other,ME22N,true
+Change Storage Location,po_change_other,ME22N,true
+Change Currency,po_change_other,ME22N,true
+Change payment term,po_change_other,ME22N,true
+Change Final Invoice Indicator,po_change_other,ME22N,true
+Change Rejection Indicator,po_change_other,ME22N,true
+Delete Purchase Order Item,po_delete,ME22N,true
+Block Purchase Order Item,po_block,ME22N,true
+Reactivate Purchase Order Item,po_reactivate,ME22N,true
+Receive Order Confirmation,order_confirmation,ME22N,false
+Update Order Confirmation,order_confirmation,ME22N,false
+Record Goods Receipt,gr,MIGO,false
+Cancel Goods Receipt,gr_cancel,MIGO,true
+Record Service Entry Sheet,ses,ML81N,false
+Vendor creates invoice,vendor_invoice,,false
+Vendor creates debit memo,vendor_debit_memo,,false
+Record Invoice Receipt,ir,MIRO,false
+Cancel Invoice Receipt,ir_cancel,MR8M,true
+Record Subsequent Invoice,subsequent_ir,MIRO,false
+Cancel Subsequent Invoice,subsequent_ir_cancel,MR8M,true
+Set Payment Block,block_set,MRBR,true
+Remove Payment Block,block_release,MRBR,true
+Clear Invoice,clear,F110,false
+SRM: Created,srm,,false
+SRM: Complete,srm,,false
+SRM: Awaiting Approval,srm,,false
+SRM: Document Completed,srm,,false
+SRM: In Transfer to Execution Syst.,srm,,false
+SRM: Ordered,srm,,false
+SRM: Change was Transmitted,srm,,false
+SRM: Deleted,srm,,false
+SRM: Transfer Failed (E.Sys.),srm,,false
+SRM: Transaction Completed,srm,,false
+SRM: Incomplete,srm,,false
+SRM: Held,srm,,false
