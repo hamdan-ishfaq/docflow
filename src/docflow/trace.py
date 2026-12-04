@@ -10,20 +10,25 @@ import duckdb
 from docflow.paths import DB_PATH
 
 TRACE_SQL = """
-select 'EKPO' as tbl, created_at as happened_at, 'PO item created by ' || created_by as detail
-from ekpo where ebeln = $ebeln and ebelp = $ebelp
-union all
-select 'EKBE ' || vgabe || shkzg, posted_at,
-       event_class || ' doc ' || belnr || ' by ' || ernam
-from ekbe where ebeln = $ebeln and ebelp = $ebelp
-union all
-select 'ACDOCA', augdt::timestamptz, 'cleared, clearing doc ' || augbl
-from acdoca where ebeln = $ebeln and ebelp = $ebelp
-order by happened_at, tbl
+-- Events in one minute are common, so ties keep document order: the PO item first,
+-- then its history in posting order, then clearing.
+select tbl, happened_at, detail from (
+    select 'EKPO' as tbl, created_at as happened_at,
+           'PO item created by ' || created_by as detail, 0 as doc_rank, 0 as doc_no
+    from ekpo where ebeln = $ebeln and ebelp = $ebelp
+    union all
+    select 'EKBE ' || vgabe || shkzg, posted_at,
+           event_class || ' doc ' || belnr || ' by ' || ernam, 1, belnr
+    from ekbe where ebeln = $ebeln and ebelp = $ebelp
+    union all
+    select 'ACDOCA', augdt::timestamptz, 'cleared, clearing doc ' || augbl, 2, augbl
+    from acdoca where ebeln = $ebeln and ebelp = $ebelp
+)
+order by happened_at, doc_rank, doc_no
 """
 
 
-def trace(con: duckdb.DuckDBPyConnection, ebeln: str, ebelp: str) -> list[tuple]:
+def trace(con: duckdb.DuckDBPyConnection, ebeln: str, ebelp: str) -> list[tuple[str, object, str]]:
     return con.execute(TRACE_SQL, {"ebeln": ebeln, "ebelp": ebelp}).fetchall()
 
 
