@@ -61,7 +61,7 @@ The rules engine is the only component that sets an item's status. Migration che
 | Ingestion | Own streaming XES parser (ElementTree + pyarrow); no pm4py needed |
 | Storage, transforms | DuckDB file; dbt-core with dbt-duckdb for staging → SAP-shaped → marts, with dbt tests as the data-quality gate |
 | API | FastAPI, Pydantic v2 |
-| Dashboard | React, Vite, TypeScript, TanStack Query, Recharts |
+| Dashboard | React, Vite, TypeScript, TanStack Query; charts are plain HTML bars (ranked bars, one segmented bar), no chart library |
 | Ops | Docker Compose, GitHub Actions (lint, format, type check, tests, dbt build on a sample) |
 
 ## 5. Components
@@ -126,7 +126,7 @@ Defaults: cut-over 2019-01-01, inactivity window 6 months (D-009). Checks are SQ
 
 ### 5.5 API
 
-- Internal: `GET /kpis`, `/exceptions` (filters: company, vendor, spend area, month, flow, reason), `/items/{id}`, `/migration`.
+- Internal: `GET /kpis`, `/exceptions` (filters: company, vendor, spend area, month, flow, reason, flag code), `/items`, `/items/{id}`, `/migration`, `/filters`. FastAPI also serves the built dashboard from `web/dist`, so one process gives both.
 - P1, S/4HANA-style: `GET /odata/PurchaseOrder`, `/odata/PurchaseOrderItem` with `$filter`, `$top`, `$skip`, `$select` and S/4HANA API field names (`PurchaseOrder`, `PurchaseOrderItem`, `Supplier`, `CompanyCode`). A subset that follows the pattern, not a full OData implementation; the README says so.
 - P2 sandbox adapter: maps a response from the SAP Business Accelerator Hub sandbox purchase-order API into `ekko`/`ekpo` and runs `check` on it. The key stays in `.env`.
 
