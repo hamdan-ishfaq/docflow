@@ -1,0 +1,7 @@
+# Invoice verification tolerance, named after the SAP tolerance key (OMR6).
+# Upper limit in percent. It applies only to items whose events carry
+# per-document values (value_basis = 'document'); see docs/MAPPING.md.
+# The default is illustrative, not an SAP-delivered value. There is no PP
+# (price variance against the PO) key: see docs/FAILURES.md, F-002.
+DQ:   # quantity variance, checked on value: invoiced against received
+  upper_pct: 5.0

@@ -7,13 +7,16 @@ dependencies = [
     "dbt-duckdb>=1.11.1",
     "duckdb>=2.0.1",
     "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.170.28",
     "mypy>=2.4.1",
     "pytest>=8",
     "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [build-system]
