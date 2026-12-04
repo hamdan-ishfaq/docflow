@@ -35,7 +35,7 @@
 **Revisit if:** The demo needs concurrent writes (e.g. saved user annotations): move marts to Postgres.
 
 ## D-003: Dashboard
-**Date:** 2026-12-03 · **Status:** Accepted
+**Date:** 2026-12-03 · **Status:** Superseded by D-010
 
 **Context:** The dashboard is the first thing a reviewer clicks. It needs filters, a drill-down timeline and an assistant panel.
 
@@ -147,3 +147,19 @@
 **Why:** It matches how conversions are usually scheduled, and the data after the cut-over shows the window works: 5.1% of stale POs see any later activity, against 42–46% of other open items.
 **Consequences:** Results are labelled with the cut-over date; the README quotes this one.
 **Revisit if:** A longer log is used: move to 12 months.
+
+## D-010: Power BI replaces the React dashboard
+**Date:** 2026-12-04 · **Status:** Accepted · **Supersedes:** D-003
+
+**Context:** The React dashboard was built and merged (PR #7). The author wants the dashboard in Power BI instead: SAP functional and analyst postings ask for Power BI, and nobody asks for React. The author works on Linux, where Power BI Desktop does not run.
+
+| Option | Good | Bad |
+|---|---|---|
+| Power BI service in the browser, fed by an Excel export | Runs on Linux; the skill named in postings; building the report is the author's own work to show | Needs a work or school Microsoft account; the report is built by hand, so it is not in CI; screenshots stand in for a live demo |
+| Power BI Desktop with a .pbip project in the repo | Report as code, reviewable | Needs Windows, which the author does not have |
+| Keep React | Already done and tested | Not what the target roles use; two dashboards to keep in step if both stay |
+
+**Decision:** Remove the React app. `python -m docflow.powerbi` writes `powerbi/DocFlow.xlsx` (one named Excel table per sheet); `powerbi/README.md` is the build guide with the expected value of every visual. The FastAPI and OData endpoints stay.
+**Why:** The dashboard's job is to show the hiring manager the author can do what the role uses.
+**Consequences:** KPI logic now lives in the export's 0/1 columns as well as in `/kpis`; a test checks that the first-pass column reproduces the KPI. The guide lists expected numbers so a hand-built report can be checked.
+**Revisit if:** The author gets Windows: move the report into a .pbip project in the repo.

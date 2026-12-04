@@ -2,8 +2,6 @@
 
 Procure-to-pay checks on SAP S/4HANA-shaped data. DocFlow rebuilds a real purchasing event log into S/4HANA tables, decides whether every purchase-order item matched cleanly, flags control breaches, and reports what an ECC to S/4HANA conversion would trip over at cut-over. Every finding links to the events that prove it.
 
-![DocFlow dashboard](docs/img/dashboard.png)
-
 - **Data:** the real BPI Challenge 2019 event log (251,734 PO items, 1,595,923 events from a multinational coatings company), rebuilt into EKKO, EKPO, EKBE, MATDOC, RBKP/RSEG, Business Partner/CVI and ACDOCA-style tables with dbt.
 - **Rules decide.** One status per item with an SAP-style reason code (`BLOCKED_THEN_RELEASED`, `CLEARED_BEFORE_GR`, `VALUE_EXCEEDS_GR`, ...), plus audit controls: after-the-fact POs, segregation of duties and rework.
 - **Migration readiness:** Business Partner conversion checks, open items at cut-over (open POs, GR/IR balances, vendor open items) and orphan documents.
@@ -24,7 +22,7 @@ All numbers come from scripts in [`eval/`](eval) on the full log.
 | Vendors sharing a name with another vendor number | 126 | [migration.md](eval/results/migration.md) |
 | Vendor open items at cut-over 2019-01-01 | 36,176 | [migration.md](eval/results/migration.md) |
 | Stale POs to close before migration (5.1% see any later activity) | 3,013 | [migration.md](eval/results/migration.md) |
-| Dashboard main view / drill-down, full data | 82 ms / 15 ms | [speed.md](eval/results/speed.md) |
+| Spend area with most blocked item-days (Packaging, invoice before GR) | 240,652 | `mart_config_advice` |
 
 **Not yet measured:** agreement of the rules with a 200-item hand-labelled sample. The blind sample is drawn ([`eval/labelling_sheet.md`](eval/labelling_sheet.md)); the agreement script reports once the labels are in.
 
@@ -32,7 +30,7 @@ All numbers come from scripts in [`eval/`](eval) on the full log.
 
 ## Run it
 
-Needs Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 20+ for the dashboard.
+Needs Python 3.12 with [uv](https://docs.astral.sh/uv/). The dashboard is built in the Power BI service in a browser, so it works on Linux too.
 
 ```bash
 make setup      # install Python dependencies
@@ -40,13 +38,17 @@ make data       # download BPI 2019 (about 700 MB) and check the publisher's MD5
 make load       # stream the XES log into DuckDB (about 20 s)
 make build      # dbt: staging, S/4HANA-shaped tables, rules, marts and 72 checks
 make migration  # readiness report as of 2019-01-01 (CUTOVER=YYYY-MM-DD to change)
-make web        # build the dashboard
-make serve      # dashboard and API on http://localhost:8000 (API docs at /docs)
+make powerbi    # powerbi/DocFlow.xlsx for the Power BI dashboard (guide: powerbi/README.md)
+make serve      # read-only API and OData endpoints on http://localhost:8000 (docs at /docs)
 ```
 
 No time for the full download? `make sample` loads the committed 5,000-item sample instead; then run `make build SAMPLE=1`.
 
 DuckDB allows one process to write at a time, so stop `make serve` before `make build` or `make migration`.
+
+## Dashboard
+
+Four Power BI pages: match and control KPIs with click-to-filter bars, a drill-through to one item's document flow with the rule evidence marked, migration readiness at cut-over, and configuration advice. Build them from [`powerbi/README.md`](powerbi/README.md), which gives the expected value of every visual.
 
 Other entry points:
 
@@ -63,7 +65,7 @@ data/raw (XES) ─► ingest ─► raw tables ─► dbt: staging ─► S/4HAN
                                                                                         │
                                           migration checks (cut-over parameter) ◄───────┤
                                                                                         ▼
-                                                                    FastAPI (read-only) ─► React dashboard
+                                     Excel export ─► Power BI   ·   FastAPI (read-only, OData-style)
 ```
 
 | Path | What |
@@ -71,8 +73,8 @@ data/raw (XES) ─► ingest ─► raw tables ─► dbt: staging ─► S/4HAN
 | [`dbt/models/sap/`](dbt/models/sap) | EKKO, EKPO, EKBE, MATDOC, RBKP, RSEG, ACDOCA, BUT000, LFA1, CVI_VEND_LINK, document flow |
 | [`src/docflow/rules/`](src/docflow/rules) | Match rules and controls as pure functions, one unit test per reason code |
 | [`src/docflow/migration/`](src/docflow/migration) | Readiness checks as of a cut-over date |
-| [`src/docflow/api/`](src/docflow/api) | Read-only API: KPIs, exceptions, item drill-down, migration findings |
-| [`web/`](web) | Dashboard (React, TypeScript) |
+| [`src/docflow/api/`](src/docflow/api) | Read-only API: KPIs, exceptions, item drill-down, migration findings, `/odata/PurchaseOrder` and `/odata/PurchaseOrderItem` |
+| [`powerbi/`](powerbi) | Excel export for Power BI, page-by-page build guide, measures, theme |
 | [`docs/MAPPING.md`](docs/MAPPING.md) | Each BPI field mapped to its SAP field, with the reason |
 
 ## Documents
