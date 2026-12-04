@@ -17,7 +17,11 @@ import pyarrow as pa
 BATCH_EVENTS = 200_000
 
 
-def _typed(tag: str, value: str):
+Value = datetime | float | int | bool | str
+Attrs = dict[str, Value]
+
+
+def _typed(tag: str, value: str) -> Value:
     if tag == "date":
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     if tag == "float":
@@ -35,14 +39,14 @@ def _local(tag: str) -> str:
 
 @dataclass
 class Trace:
-    attributes: dict = field(default_factory=dict)
-    events: list[dict] = field(default_factory=list)
+    attributes: Attrs = field(default_factory=dict)
+    events: list[Attrs] = field(default_factory=list)
 
 
 def iter_traces(path: Path) -> Iterator[Trace]:
     """Yield one Trace per <trace>, with its attributes and events in file order."""
     trace: Trace | None = None
-    event: dict | None = None
+    event: Attrs | None = None
     for kind, elem in ET.iterparse(path, events=("start", "end")):
         tag = _local(elem.tag)
         if kind == "start":
@@ -130,8 +134,8 @@ def load_bpi2019(xes_path: Path, con: duckdb.DuckDBPyConnection) -> tuple[int, i
         con.execute(f"create or replace table {table} as select * from empty")
         con.unregister("empty")
 
-    cases: list[dict] = []
-    events: list[dict] = []
+    cases: list[dict[str, object]] = []
+    events: list[dict[str, object]] = []
     n_cases = n_events = 0
 
     def flush() -> None:
