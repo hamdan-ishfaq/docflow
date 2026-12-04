@@ -7,6 +7,8 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    env:
+      DOCFLOW_DB: data/ci.duckdb
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -15,4 +17,9 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - run: uv run mypy
       - run: uv run pytest -q
+      - name: dbt build on the 5,000-item sample
+        run: |
+          uv run python -m docflow.ingest.sample load
+          uv run dbt build --project-dir dbt --profiles-dir dbt --vars '{full_data: false}'
