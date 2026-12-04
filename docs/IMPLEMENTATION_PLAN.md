@@ -81,7 +81,8 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 
 - [x] FastAPI: `/kpis`, `/exceptions` (filters: company, vendor, spend area, month, flow, reason), `/items/{id}`, `/migration`
 - [x] KPIs: first-pass match rate, touchless rate, invoice-to-clear days, retro-PO share, SoD conflicts
-- [x] React, one screen: KPI row, exceptions by reason and vendor, filters, item drill-down timeline with the failed check highlighted, migration tab
+- [x] ~~React, one screen~~ replaced by Power BI (D-010): `make powerbi` writes the workbook; `powerbi/README.md` is the page-by-page guide
+- [ ] **Build the Power BI report** in the browser from the guide and save the four screenshots to `docs/img/` (author's task)
 - [x] API tests; record load times (`eval/results/speed.md`)
 - [ ] Docker Compose: `docker compose up` gives API and dashboard on the sample (not done: Docker not usable on the dev machine yet; `make` covers the same steps)
 - [x] README v1: what it is, a screenshot, how to run, first results
@@ -91,7 +92,7 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 ## Phase 5: OData API and configuration advice (ship point B, optional)
 
 - [x] `/odata/PurchaseOrder`, `/odata/PurchaseOrderItem` with `$filter`, `$top`, `$skip`, `$select`, `$orderby`, `$inlinecount` and S/4HANA API field names (rule results as `YY1_` fields)
-- [ ] Configuration advice: spend areas where a tolerance or GR-based IV change would remove most blocks, each line linked to its items
+- [x] Configuration advice: `mart_config_advice` ranks spend area and flow by blocked item-days, with tolerance and GR-based IV advice (Power BI page 4)
 
 **Done when:** OData endpoints have tests against the sample, and the advice table is reproducible from a script.
 

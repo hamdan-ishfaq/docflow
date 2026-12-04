@@ -19,8 +19,7 @@ dbt/dbt_packages/
 
 # Web
 node_modules/
-web/dist/
-*.tsbuildinfo
+powerbi/*.xlsx
 
 # Secrets and local
 .env
