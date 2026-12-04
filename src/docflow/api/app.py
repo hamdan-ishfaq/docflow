@@ -12,11 +12,13 @@ from fastapi.staticfiles import StaticFiles
 
 from docflow.api.db import cursor, rows
 from docflow.api.filters import Filters, filters
+from docflow.api.odata import router as odata_router
 from docflow.migration.checks import FINDINGS
 from docflow.paths import ROOT
 
 app = FastAPI(title="DocFlow", version="0.1.0", description=__doc__)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+app.include_router(odata_router)
 
 Cursor = Annotated[duckdb.DuckDBPyConnection, Depends(cursor)]
 Filtered = Annotated[Filters, Depends(filters)]
