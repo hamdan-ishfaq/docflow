@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: rule_results
+    description: Raw output of the rules engine, one row per PO item.
+  - name: item_status
+    description: One status and reason code per PO item, with evidence event IDs.
+    columns:
+      - name: case_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('ekpo')
+                field: case_id
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [CLEAN, EXCEPTION, OPEN, CLOSED]
+      - name: reason_code
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [VALUE_EXCEEDS_GR, INVOICE_BEFORE_GR, CLEARED_BEFORE_GR,
+                         UNEXPECTED_INVOICE, BLOCKED_THEN_RELEASED, MATCHED,
+                         OPEN_AT_LOG_END, PO_DELETED]
+  - name: item_flags
+    description: Every match exception and control flag hit, one row per item and code.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [case_id, code]
+    columns:
+      - name: case_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('ekpo')
+                field: case_id
