@@ -8,13 +8,11 @@ from typing import Annotated, Any, Literal
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from docflow.api.db import cursor, rows
 from docflow.api.filters import Filters, filters
 from docflow.api.odata import router as odata_router
 from docflow.migration.checks import FINDINGS
-from docflow.paths import ROOT
 
 app = FastAPI(title="DocFlow", version="0.1.0", description=__doc__)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
@@ -246,9 +244,3 @@ def migration(
         [*params, limit, offset],
     )
     return {"summary": summary, "findings": page}
-
-
-# The built dashboard (web/dist), served last so API routes win.
-_WEB = ROOT / "web" / "dist"
-if _WEB.is_dir():
-    app.mount("/", StaticFiles(directory=_WEB, html=True), name="web")
