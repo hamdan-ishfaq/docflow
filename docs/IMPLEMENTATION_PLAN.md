@@ -90,7 +90,7 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 
 ## Phase 5: OData API and configuration advice (ship point B, optional)
 
-- [ ] `/odata/PurchaseOrder`, `/odata/PurchaseOrderItem` with `$filter`, `$top`, `$skip`, `$select` and S/4HANA API field names
+- [x] `/odata/PurchaseOrder`, `/odata/PurchaseOrderItem` with `$filter`, `$top`, `$skip`, `$select`, `$orderby`, `$inlinecount` and S/4HANA API field names (rule results as `YY1_` fields)
 - [ ] Configuration advice: spend areas where a tolerance or GR-based IV change would remove most blocks, each line linked to its items
 
 **Done when:** OData endpoints have tests against the sample, and the advice table is reproducible from a script.
