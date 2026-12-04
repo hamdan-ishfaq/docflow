@@ -27,3 +27,6 @@ private/
 CLAUDE.md
 .claude/
 dbt/.user.yml
+
+# Generated reports
+reports/
