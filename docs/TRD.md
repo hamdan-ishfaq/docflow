@@ -1,0 +1,180 @@
+# DocFlow: Technical Requirements
+
+Read with [PRD.md](PRD.md). Decisions behind the choices here are in [DECISIONS.md](DECISIONS.md). Scope was narrowed on 2026-12-04 to procure-to-pay rules, controls and migration readiness (D-008).
+
+## 1. Data sources
+
+| Dataset | Process | Real or simulated | Size | Licence | Use |
+|---|---|---|---|---|---|
+| [BPI Challenge 2019](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1) (4TU) | Procure-to-pay | Real, amounts anonymised by a linear transform | 1,595,923 events, 251,734 items, 76,349 purchasing documents, 42 activities, 627 users (607 human, 20 batch), 4 companies, 1,975 vendors, 21 spend areas | CC BY 4.0 | Main source (XES) |
+| [Order Management, OCEL 2.0](https://zenodo.org/records/8428112) (RWTH Aachen) | Order-to-cash | Simulated (CPN Tools) | 11 event types, 6 object types | CC BY 4.0 | P2 only; downloaded but not loaded |
+| [Procure-to-Pay, OCEL 2.0](https://zenodo.org/records/8412920) (RWTH Aachen) | Procure-to-pay | Simulated from SAP transactions | Small | Confirm on Zenodo | P2: second test set for the rules |
+
+**Rules for data.** Raw files are never committed. `python -m docflow.ingest.download` fetches each file, checks it against the MD5 the publisher lists, and writes to `data/raw/` (gitignored). The README credits each dataset as its licence requires.
+
+## 2. Target model: S/4HANA-shaped (built)
+
+The log is not SAP tables, so DocFlow rebuilds them. Table names follow S/4HANA, not ECC. Every mapping choice is in [MAPPING.md](MAPPING.md); the measured profile is in [DATA_PROFILE.md](DATA_PROFILE.md).
+
+| DocFlow table | S/4HANA object | Built from |
+|---|---|---|
+| `ekko` | PO header | Purchasing Document, Document Type, Company (→ BUKRS), Vendor (→ LIFNR) |
+| `ekpo` | PO item | Item, Item Type (→ PSTYP), GR-Based Inv. Verif. (→ WEBRE), Goods Receipt (→ WEPOS), spend area (→ MATKL analogue), deletion flag (→ LOEKZ) |
+| `ekbe` | PO history | One row per GR, invoice, subsequent debit or reversal (VGABE, BEWTP, SHKZG) |
+| `matdoc` | Material document (replaces MKPF/MSEG) | Goods receipts (BWART 101) and reversals (102) |
+| `rbkp`, `rseg` | Supplier invoice header and item | Invoice receipts, subsequent debits, cancellations |
+| `acdoca` (lite) | Vendor clearing line | Clear Invoice events: AUGBL, AUGDT |
+| `but000`, `lfa1`, `cvi_vend_link` | Business Partner, vendor, CVI link | Vendor ID and name; BP number = vendor number |
+| `docflow` | Document flow (like SD's VBFA) | PO item → GR, invoice, clearing links |
+
+**Phase 1 findings that shape the rules**
+
+- **Values:** in 247,102 items (98.2%) every event carries the PO item's net value, so GR and invoice amounts cannot be recovered (`value_basis = 'item'`). Only 4,632 items carry per-document values (`value_basis = 'document'`). Value and tolerance rules apply only to those; all other items are checked on the order and count of documents. The README says so.
+- **Flows:** 3-way invoice before GR 87.8%, 3-way invoice after GR 6.0%, consignment 5.8%, 2-way 0.4%.
+- **Payment blocks:** "Set Payment Block" is almost never logged (124) while "Remove Payment Block" is common (57,136), so block start is not observable; a release is treated as evidence that the invoice was blocked.
+- **Vendor master:** the log holds only a vendor number and name per vendor. Address, tax number, bank details, payment terms and reconciliation account are absent.
+- **Timestamps:** 97 events fall outside 2017–2019; they are kept, flagged `is_suspect_ts`, and the build warns.
+
+## 3. Architecture
+
+```
+ data/raw (XES)                                              React dashboard (one screen)
+      │                                                               │
+      ▼                                                               ▼
+ ingest (streaming XML → pyarrow)  ──►  raw_* tables  ──►  dbt models  ──►  FastAPI
+                                                          │ staging         │ /kpis /exceptions /items/{id}
+                                                          │ sap (EKKO…)     │ /migration
+                                                          │ marts           │ /odata/... (P1)
+                                                          ▼                 │
+                                        rules engine (Python) ──────────────┤
+                                        migration checks (SQL + Python) ────┘
+                                        all reading/writing one DuckDB file
+```
+
+The rules engine is the only component that sets an item's status. Migration checks read the SAP-shaped tables and the rule results; they never change a status.
+
+## 4. Stack
+
+| Layer | Choice |
+|---|---|
+| Language, packaging | Python 3.12, uv, ruff, mypy (strict on `rules/`), pytest |
+| Ingestion | Own streaming XES parser (ElementTree + pyarrow); no pm4py needed |
+| Storage, transforms | DuckDB file; dbt-core with dbt-duckdb for staging → SAP-shaped → marts, with dbt tests as the data-quality gate |
+| API | FastAPI, Pydantic v2 |
+| Dashboard | React, Vite, TypeScript, TanStack Query, Recharts |
+| Ops | Docker Compose, GitHub Actions (lint, format, type check, tests, dbt build on a sample) |
+
+## 5. Components
+
+### 5.1 Ingestion (built)
+
+- Stream the XES trace by trace into `raw_p2p_cases` and `raw_p2p_events`, values unchanged and typed by XES tag. Memory stays flat.
+- Ingestion does no cleaning. All shaping happens in dbt so it is versioned and tested.
+
+### 5.2 dbt models and data-quality gate (built)
+
+- `staging/`: typed, renamed raw columns. `sap/`: the tables in section 2. `marts/`: rule results, KPIs, exceptions and migration findings for the API.
+- Tests that stop the build: unique and not-null keys; consistent document headers; every `ekbe` row has an `ekpo` parent; events in time order within an item; one PO-create per item; one name per vendor; row counts equal the published totals.
+- dbt docs give a lineage graph from raw event to KPI; it is linked from the README.
+
+### 5.3 Match and control rules
+
+Pure functions: `check(item_history, tolerances) -> Result(status, reason_code, evidence_event_ids)`. One function per flow. Tolerances are named after SAP tolerance keys (PP price variance, DQ quantity variance), live in `config/tolerances.yaml`, and apply only to `value_basis = 'document'` items.
+
+| Flow (dataset label) | Rule | Basis | Reason codes |
+|---|---|---|---|
+| 3-way, invoice after GR (WEBRE = X) | Each invoice follows a GR; invoiced ≤ received ≤ ordered, within tolerance | Sequence for all; value where available | `INVOICE_BEFORE_GR`, `VALUE_EXCEEDS_GR`, `VALUE_EXCEEDS_PO` |
+| 3-way, invoice before GR | Invoice may come first but must not clear before a GR | Sequence; value where available | `CLEARED_BEFORE_GR`, `VALUE_EXCEEDS_PO` |
+| 2-way (WEPOS blank) | Invoiced ≤ ordered | Value where available, else invoice count | `VALUE_EXCEEDS_PO` |
+| Consignment | No invoice at PO-item level | Sequence | `UNEXPECTED_INVOICE` |
+| Any | Payment block released before clearing | Sequence | `BLOCKED_THEN_RELEASED` |
+| Any | Still open when the log ends | Sequence | `OPEN_AT_LOG_END` |
+
+Control checks, on all flows:
+
+| Check | Rule | Code |
+|---|---|---|
+| After-the-fact PO | Vendor invoice or invoice receipt dated before the PO item was created | `RETRO_PO` |
+| Segregation of duties | Same human user created the PO item and recorded its GR or invoice (batch and vendor users excluded) | `SOD_CREATE_RECEIVE`, `SOD_CREATE_INVOICE` |
+| Rework | Price or quantity changed after GR or invoice | `CHANGE_AFTER_GR`, `CHANGE_AFTER_IR` |
+
+Every reason code has a unit test with a hand-built history. Hypothesis property tests check that each item gets exactly one status. Results land in `item_status` and `item_flags`.
+
+### 5.4 Migration readiness
+
+Run: `python -m docflow.migration --cutover YYYY-MM-DD`. Only events on or before the cut-over date count. Output: the `mig_findings` mart (finding type, object key, evidence event IDs) and a Markdown and CSV report in `reports/`.
+
+| Area | Check | Finding |
+|---|---|---|
+| Business Partner conversion | Same normalised name under more than one vendor number | `BP_DUPLICATE_NAME` (merge or keep decision) |
+| | Blank or placeholder vendor name | `BP_MISSING_NAME` |
+| | No PO activity in the 12 months before cut-over | `BP_INACTIVE` (do not migrate; archive) |
+| | Mandatory BP/CVI fields absent from the source (address, tax number, bank, payment terms, reconciliation account) | Listed once as a data gap: cannot be checked from this log, and would block CVI in a real project |
+| Open items at cut-over | GR expected, none posted | `OPEN_PO` |
+| | GR posted, no invoice | `GR_NOT_INVOICED` (GR/IR balance) |
+| | Invoice posted, no GR, in a 3-way flow | `INVOICED_NOT_RECEIVED` |
+| | Invoice posted, not cleared | `OPEN_AP_ITEM` |
+| | No event for 12 months and not deleted | `STALE_PO` (close before migration) |
+| Orphan / inconsistent documents | GR reversal with no earlier GR on the item | `ORPHAN_GR_CANCEL` |
+| | Clearing with no invoice on the item | `ORPHAN_CLEARING` |
+| | Any event after the item's final deletion | `ACTIVITY_AFTER_DELETE` |
+
+The default cut-over date is chosen from the data in the migration phase so that a meaningful share of items is open, and is recorded in DECISIONS.md.
+
+### 5.5 API
+
+- Internal: `GET /kpis`, `/exceptions` (filters: company, vendor, spend area, month, flow, reason), `/items/{id}`, `/migration`.
+- P1, S/4HANA-style: `GET /odata/PurchaseOrder`, `/odata/PurchaseOrderItem` with `$filter`, `$top`, `$skip`, `$select` and S/4HANA API field names (`PurchaseOrder`, `PurchaseOrderItem`, `Supplier`, `CompanyCode`). A subset that follows the pattern, not a full OData implementation; the README says so.
+- P2 sandbox adapter: maps a response from the SAP Business Accelerator Hub sandbox purchase-order API into `ekko`/`ekpo` and runs `check` on it. The key stays in `.env`.
+
+### 5.6 Dashboard
+
+- One screen: KPI row (first-pass match rate, touchless rate, invoice-to-clear days, retro-PO share, SoD conflicts), exceptions by reason and vendor, filters, item drill-down timeline with the failed check highlighted, and a migration-readiness tab.
+- Reads only from the API. Built as a static bundle.
+
+## 6. Repository layout
+
+```
+docflow/
+  src/docflow/
+    ingest/       download and XES loader
+    rules/        match and control rules (pure functions)
+    migration/    readiness checks and report
+    api/          FastAPI app, internal and OData-style routes
+  dbt/            dbt project: staging, sap, marts, tests
+  config/         tolerances.yaml, settings
+  eval/           labelled sample, evaluation scripts, results
+  reports/        generated migration reports (gitignored)
+  web/            React dashboard
+  tests/
+  docs/           PRD, TRD, plan, decisions, mapping, data profile, failure log
+  data/           raw/ and *.duckdb are gitignored
+```
+
+## 7. Testing and CI
+
+- Unit tests for every rule, reason code and migration finding; property tests for "exactly one status".
+- dbt tests on a 5,000-item sample committed as a fixture (derived data, allowed by CC BY 4.0 with credit).
+- API tests with httpx against the sample database.
+- CI on every push: ruff, mypy, pytest, `dbt build` on the sample. Full-data runs happen locally.
+
+## 8. Evaluation
+
+Every number in the README comes from a script in `eval/`.
+
+1. **Rules:** 200 items, stratified 50 per flow, labelled by hand from raw events. Agreement per flow; disagreements published with what changed.
+2. **Coverage and quality:** counts at each pipeline step against published totals; rows rejected by each test.
+3. **Tolerance sensitivity:** first-pass match rate at two or three tolerance settings (document-value items only).
+4. **Migration findings:** counts per finding type at the cut-over date; 20 findings per type checked by hand against the raw events.
+5. **Failure log:** `docs/FAILURES.md`, kept as you go.
+
+## 9. Risks
+
+| Risk | Effect | Mitigation |
+|---|---|---|
+| Log is not raw SAP tables | Mapping is approximate | Call tables "S/4HANA-shaped"; document each choice in MAPPING.md |
+| GR and invoice values missing for 98.2% of items | Value and tolerance rules cover few items | Sequence rules for the rest; report both bases separately and say so |
+| Vendor master has only number and name | BP conversion checks are thin | Run what the data supports; list the missing mandatory fields as a data gap, as a real readiness report would |
+| Anonymised amounts | No real euro figures | Report shares, ratios and days only |
+| Scope drifting back to AI features | Ship point A slips | Non-goals in the PRD; new features need a DECISIONS entry |
+| Time taken from certification study | Weaker application overall | Ship point A is the stopping point; P1 only after C_TS452 |

@@ -1,0 +1,133 @@
+# Decisions
+
+## D-001: Product scope
+**Date:** 2026-12-03 · **Status:** Superseded by D-008
+
+**Context:** The first draft (MatchPoint) covered P2P exceptions only. Earlier projects already cover P2P exception triage on simulated data. This one needs to add real process data, process mining, order-to-cash, audit controls and S/4HANA data-model depth.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| P2P exceptions only (MatchPoint) | Real data, fully specified, small | Repeats earlier work; one process only | ~4–6 wk (estimate) |
+| End-to-end document flow: P2P (real) + O2C (simulated) on one model | Two processes, one engine; adds process mining, controls, O2C | Larger; O2C data is simulated | ~11 wk (estimate), two ship points |
+| ECC → S/4HANA migration toolkit | Close to paid project work | All data synthetic; hard to demo visually | ~6 wk (estimate) |
+
+**Decision:** End-to-end document flow, with migration readiness as a P2 module.
+**Why:** It keeps the strongest part of the first draft (a real SAP P2P log) and adds what is missing elsewhere, with clear ship points so it can stop early.
+**Why not the others:** P2P only repeats existing work. A migration toolkit alone has no real data to stand on.
+**Consequences:** O2C findings must be labelled as simulated. The data model must be generic enough for both processes (shared `docflow` table).
+**Revisit if:** Phase 3 slips past twice its estimate: then O2C is cut.
+
+## D-002: Storage and transformation
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Context:** About 1.6M events, single user, local-first, must run in CI and on a free demo host. The data model is the part reviewers read most, so it should be visible SQL with tests and lineage.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| DuckDB + dbt-core | One file, no server, fast columnar queries; dbt gives tests, docs and lineage | No concurrent writers; dbt is new to learn | Low–medium |
+| PostgreSQL + SQLAlchemy | Familiar, server-grade | Needs a running server in CI and demo; transforms hidden in Python | Medium |
+| pandas only | Simplest start | No SQL model to show; tests ad hoc; slow joins at this size | Low at first, high later |
+
+**Decision:** DuckDB + dbt-core (dbt-duckdb).
+**Why:** The SAP-shaped model becomes readable SQL with built-in tests and a lineage graph, at zero hosting cost.
+**Why not the others:** Postgres adds a server for no gain at this size. pandas hides the model.
+**Consequences:** One writer at a time; the API opens the file read-only.
+**Revisit if:** The demo needs concurrent writes (e.g. saved user annotations): move marts to Postgres.
+
+## D-003: Dashboard
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Context:** The dashboard is the first thing a reviewer clicks. It needs filters, a drill-down timeline and an assistant panel.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| React + Vite + TypeScript | Full control; static build; matches earlier React work | More code | Medium |
+| Streamlit | Fastest to build | Looks generic; rerun model makes drill-down and chat clumsy; needs a Python host | Low |
+
+**Decision:** React + Vite + TypeScript, reading only from the API.
+**Why:** The drill-down and assistant panel are the demo; they need real UI control.
+**Why not Streamlit:** Faster at first, but the result looks like every other notebook demo.
+**Consequences:** API contracts must be stable; typed client generated from the OpenAPI schema.
+**Revisit if:** Phase 3 runs more than a week over: ship a Streamlit view first and port later.
+
+## D-004: Process mining library
+**Date:** 2026-12-03 · **Status:** Deferred by D-008 (process mining is P2; ingestion uses an own XES parser)
+
+**Context:** Needs XES and OCEL 2.0 parsing, variants, token-based replay and object-centric views.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| pm4py | Standard library; XES, OCEL 2.0, conformance built in | AGPL-3.0 | Low |
+| Own SQL for everything | No licence question | Rebuilding conformance checking is a project of its own | High |
+
+**Decision:** pm4py for parsing, conformance and OCEL; plain SQL in dbt for variants and wait times.
+**Why:** Conformance checking is not worth rebuilding; variants are simple and clearer in SQL.
+**Why not own SQL only:** Too much effort for no visible gain.
+**Consequences:** Repo source stays public, which meets AGPL for the demo; the README notes the licence.
+**Revisit if:** The code is ever reused in a closed-source setting.
+
+## D-005: Assistant design
+**Date:** 2026-12-03 · **Status:** Deferred by D-008 (no assistant in scope); provider choice superseded by D-007
+
+**Context:** The assistant explains statuses; it must never decide them or invent evidence. Must run at zero cost.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| Plain tool-calling loop, OpenAI-compatible client, Ollama default | Few moving parts; any provider; free locally | Write own loop and checks | Low |
+| LangGraph agent | Graph state, retries built in | Extra framework for four tools | Medium |
+| RAG over item text | Simple | Model reads raw data and can contradict the rules | Low |
+
+**Decision:** Plain tool-calling loop with an answer checker that rejects any citation not in the tool results.
+**Why:** Four tools and one step of reasoning do not need a graph framework; the checker is what makes it trustworthy.
+**Why not the others:** LangGraph adds weight without a need here. RAG over raw data breaks "rules decide".
+**Consequences:** Notes search uses BM25; no vector store.
+**Revisit if:** The assistant needs multi-step plans (e.g. compare two vendors over several queries).
+
+## D-006: Raw data handling
+**Date:** 2026-12-03 · **Status:** Accepted
+
+**Context:** Datasets are hundreds of MB; one licence is still unconfirmed.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| Download script with checksums; commit only a small derived sample | Small repo; licence-safe; reproducible | Needs a download step | Low |
+| Commit raw files (Git LFS) | One clone has everything | Large repo; licence risk | Low |
+
+**Decision:** Download script with SHA-256 checks; commit only a 5,000-item derived sample for CI, after the licence is confirmed.
+**Why:** Reproducible and safe.
+**Why not LFS:** Size and licence risk for no real benefit.
+**Consequences:** CI runs on the sample; full-data results come from local runs.
+**Revisit if:** The licence turns out to forbid derived samples: generate the CI fixture synthetically.
+
+## D-007: LLM provider for the assistant
+**Date:** 2026-12-03 · **Status:** Deferred by D-008 (no assistant in scope); supersedes the Ollama default in D-005
+
+**Context:** The assistant only needs to work for development, evaluation and a recorded demo; nothing is hosted. A local model on a 6 GB GPU limits model size and tool-calling quality.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| Groq API, free tier, OpenAI-compatible endpoint | Larger models with tool calling; fast; no local GPU load; same client code | Rate limits; needs a key and network; model list changes | Low |
+| Local model through Ollama | Offline, no key, no limits | Small models on 6 GB; weaker tool calling | Low |
+
+**Decision:** Groq through the OpenAI client at Groq's OpenAI-compatible base URL. Key in `GROQ_API_KEY` (`.env`, gitignored); model name in config.
+**Why:** Better tool calling for the same zero cost, and the plain loop from D-005 does not change.
+**Why not Ollama:** Model quality on 6 GB would weaken the grounding results the evaluation reports.
+**Consequences:** Evaluation runs are throttled and cached to stay within free-tier limits. Only questions and tool results from public, anonymised or simulated data leave the machine.
+**Revisit if:** Free-tier limits block the 50-question evaluation, or the chosen model is withdrawn.
+
+## D-008: Narrow scope to an SAP functional portfolio
+**Date:** 2026-12-04 · **Status:** Accepted (supersedes D-001)
+
+**Context:** The target is an entry-level SAP functional role (MM first, then SD or Ariba) at an SAP implementation partner. Postings and company pages checked in December 2026 (Systems Limited as reference; see PRD section 1) show freshers hired through a general trainee programme, and SAP posts that value process knowledge, S/4HANA migration (greenfield/brownfield) and OData. None mention ML prediction, LLM assistants or process mining. The author's other projects already show AI work, and Phase 1 is done.
+
+| Option | Good | Bad | Effort |
+|---|---|---|---|
+| Keep D-001 scope (P2P + O2C, mining, prediction, assistant) | Broad | ~11 wk; most of it does not count for a functional role; AI-heavy CV gets heavier | ~11 wk (estimate) |
+| P2P rules + controls + migration readiness + one-screen dashboard; OData P1 | Every feature maps to functional or migration work; uses the finished data model | One process only; less visual | ~4–5 wk (estimate) |
+| Stop after Phase 1 | No more time spent | No rules or migration story to tell in an interview | 0 |
+
+**Decision:** The second option. Migration readiness moves from P2 to P0. Prediction and the assistant are dropped; process mining and O2C become P2.
+**Why:** It is the shortest path to a project a functional interviewer recognises, and it leaves time for the C_TS452 certification.
+**Why not the others:** The original scope spends most of its time on skills the target roles do not ask for. Stopping now leaves only a data model.
+**Consequences:** pm4py, scikit-survival and Groq are no longer dependencies; D-004, D-005 and D-007 are deferred. The plan is re-cut into fewer phases.
+**Revisit if:** The target changes to SAP analytics or data roles, where process mining and prediction would count again.
