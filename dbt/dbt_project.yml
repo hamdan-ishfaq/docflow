@@ -19,6 +19,8 @@ models:
       +materialized: view
     sap:
       +materialized: table
+    marts:
+      +materialized: table
 
 seeds:
   docflow:
