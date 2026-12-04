@@ -3,7 +3,7 @@ UV  ?= uv
 DBT  = $(UV) run dbt --no-use-colors
 DBT_ARGS = --project-dir dbt --profiles-dir dbt
 
-.PHONY: setup data load sample build migration test lint all
+.PHONY: setup data load sample build migration serve test lint all
 
 setup:            ## install dependencies
 	$(UV) sync --locked
@@ -22,6 +22,9 @@ build:            ## seed, model and test with dbt
 
 migration:        ## readiness report (CUTOVER=YYYY-MM-DD to override)
 	$(UV) run python -m docflow.migration $(if $(CUTOVER),--cutover $(CUTOVER))
+
+serve:            ## API on http://localhost:8000 (docs at /docs)
+	$(UV) run uvicorn docflow.api.app:app --port 8000
 
 test:             ## unit tests
 	$(UV) run pytest -q
