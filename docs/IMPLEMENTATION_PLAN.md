@@ -22,7 +22,7 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 - [x] GitHub repo with `main` and `develop`
 - [x] `pyproject.toml` with uv, ruff, pytest
 - [x] GitHub Actions: lint, format, tests on every push
-- [ ] Add mypy (strict on `rules/`) to the project and CI
+- [x] Add mypy to the project and CI
 - [ ] Branching and commit notes in the README
 
 ## Phase 1: P2P data foundation
@@ -36,8 +36,8 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 - [x] dbt tests: keys, parents, ordering, published totals
 - [x] `docs/MAPPING.md`
 - [x] Trace one PO item from creation to clearing (`python -m docflow.trace`)
-- [ ] 5,000-item sample fixture and `dbt build` on it in CI
-- [ ] Trace output: break timestamp ties by document order (PO create before GR)
+- [x] 5,000-item sample fixture and `dbt build` on it in CI
+- [x] Trace output: break timestamp ties by document order (PO create before GR)
 
 **Done when:** `dbt build` passes on full data and counts match 251,734 items and 1,595,923 events. **Met on 2026-12-04** (55 pass, 1 expected warning).
 
@@ -45,14 +45,16 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 
 **Goal:** the source of truth for every item's status.
 
-- [ ] `config/tolerances.yaml` with PP and DQ style keys and SAP-standard-style defaults
-- [ ] One pure function per flow, returning status, reason code and evidence event IDs; value rules only on `value_basis = 'document'`
-- [ ] Control checks: `RETRO_PO`, `SOD_CREATE_RECEIVE`, `SOD_CREATE_INVOICE`, `CHANGE_AFTER_GR`, `CHANGE_AFTER_IR`
-- [ ] Unit test per reason code with hand-built histories; property test "exactly one status"
-- [ ] Run over all items; write `item_status` and `item_flags` marts
-- [ ] Draw the stratified 200-item sample; label by hand from raw events in `eval/labels.csv`
-- [ ] `eval/rules_agreement.py`: agreement per flow; publish disagreements and fixes
-- [ ] Sensitivity run at two or three tolerance settings
+- [x] `config/tolerances.yaml` with the DQ tolerance key (PP dropped: FAILURES.md F-002)
+- [x] One pure function per rule, returning status, reason code and evidence event IDs; value rules only on `value_basis = 'document'`
+- [x] Control checks: `RETRO_PO`, `SOD_CREATE_RECEIVE`, `SOD_CREATE_INVOICE`, `CHANGE_AFTER_GR`, `CHANGE_AFTER_IR`
+- [x] Unit test per reason code with hand-built histories; property test "exactly one status"
+- [x] Run over all items; write `item_status` and `item_flags` marts (inside `dbt build`)
+- [x] Draw the stratified 200-item sample (`eval/labelling_sheet.md`, blind)
+- [ ] **Label by hand** from raw events in `eval/labels.csv` (author's task; guide in `eval/LABELLING.md`)
+- [x] `eval/rules_agreement.py`: agreement per flow and disagreements (runs once labels exist)
+- [ ] Publish agreement results and any rule fixes
+- [x] Sensitivity run at DQ 0%, 5%, 10% (`eval/results/rules.md`)
 
 **Done when:** coverage is 100%, agreement is reported per flow, and all rule tests pass.
 

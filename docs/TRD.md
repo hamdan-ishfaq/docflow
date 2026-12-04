@@ -79,16 +79,19 @@ The rules engine is the only component that sets an item's status. Migration che
 
 ### 5.3 Match and control rules
 
-Pure functions: `check(item_history, tolerances) -> Result(status, reason_code, evidence_event_ids)`. One function per flow. Tolerances are named after SAP tolerance keys (PP price variance, DQ quantity variance), live in `config/tolerances.yaml`, and apply only to `value_basis = 'document'` items.
+Pure functions: `check(item_history, tolerances) -> Result(status, reason_code, evidence_event_ids, flags)`. They run inside `dbt build` as the Python model `rule_results`, so rule output gets the same tests and lineage as the SQL models. The DQ tolerance (named after the SAP tolerance key) lives in `config/tolerances.yaml` and applies only to `value_basis = 'document'` items.
 
-| Flow (dataset label) | Rule | Basis | Reason codes |
+Statuses: `CLEAN` (completed, no exception), `EXCEPTION`, `OPEN` (not completed at log end), `CLOSED` (deleted before completion). Match exceptions, in precedence order:
+
+| Flow (dataset label) | Rule | Basis | Reason code |
 |---|---|---|---|
-| 3-way, invoice after GR (WEBRE = X) | Each invoice follows a GR; invoiced ≤ received ≤ ordered, within tolerance | Sequence for all; value where available | `INVOICE_BEFORE_GR`, `VALUE_EXCEEDS_GR`, `VALUE_EXCEEDS_PO` |
-| 3-way, invoice before GR | Invoice may come first but must not clear before a GR | Sequence; value where available | `CLEARED_BEFORE_GR`, `VALUE_EXCEEDS_PO` |
-| 2-way (WEPOS blank) | Invoiced ≤ ordered | Value where available, else invoice count | `VALUE_EXCEEDS_PO` |
+| 3-way, invoice after GR (WEBRE = X) | Invoiced value ≤ received value, within DQ | Value, document-basis items only | `VALUE_EXCEEDS_GR` |
+| 3-way, invoice after GR | No invoice before the first GR | Sequence | `INVOICE_BEFORE_GR` |
+| 3-way, invoice before GR | Invoice may come first but must not clear before a GR | Sequence | `CLEARED_BEFORE_GR` |
 | Consignment | No invoice at PO-item level | Sequence | `UNEXPECTED_INVOICE` |
-| Any | Payment block released before clearing | Sequence | `BLOCKED_THEN_RELEASED` |
-| Any | Still open when the log ends | Sequence | `OPEN_AT_LOG_END` |
+| Any (invoice-before-GR: only if the first invoice came after the first GR) | Payment block released (MRBR) | Sequence | `BLOCKED_THEN_RELEASED` |
+
+There is no invoice-above-PO-value rule: the logged item value is a per-delivery value, not the order total (FAILURES.md, F-002). Without an exception the item is `CLEAN`/`MATCHED` once its last invoice is cleared (consignment: once goods are received), else `CLOSED`/`PO_DELETED` if deleted, else `OPEN`/`OPEN_AT_LOG_END`.
 
 Control checks, on all flows:
 
@@ -98,7 +101,7 @@ Control checks, on all flows:
 | Segregation of duties | Same human user created the PO item and recorded its GR or invoice (batch and vendor users excluded) | `SOD_CREATE_RECEIVE`, `SOD_CREATE_INVOICE` |
 | Rework | Price or quantity changed after GR or invoice | `CHANGE_AFTER_GR`, `CHANGE_AFTER_IR` |
 
-Every reason code has a unit test with a hand-built history. Hypothesis property tests check that each item gets exactly one status. Results land in `item_status` and `item_flags`.
+Every reason code has a unit test with a hand-built history. Hypothesis property tests check that each item gets exactly one status and that all evidence IDs belong to the item. Results land in `item_status` (one row per item) and `item_flags` (one row per item and code).
 
 ### 5.4 Migration readiness
 
@@ -164,7 +167,7 @@ Every number in the README comes from a script in `eval/`.
 
 1. **Rules:** 200 items, stratified 50 per flow, labelled by hand from raw events. Agreement per flow; disagreements published with what changed.
 2. **Coverage and quality:** counts at each pipeline step against published totals; rows rejected by each test.
-3. **Tolerance sensitivity:** first-pass match rate at two or three tolerance settings (document-value items only).
+3. **Tolerance sensitivity:** first-pass match rate at DQ 0%, 5% and 10% (document-value items only).
 4. **Migration findings:** counts per finding type at the cut-over date; 20 findings per type checked by hand against the raw events.
 5. **Failure log:** `docs/FAILURES.md`, kept as you go.
 
