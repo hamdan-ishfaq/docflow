@@ -23,3 +23,5 @@ jobs:
         run: |
           uv run python -m docflow.ingest.sample load
           uv run dbt build --project-dir dbt --profiles-dir dbt --vars '{full_data: false}'
+      - name: migration readiness on the sample
+        run: uv run python -m docflow.migration
