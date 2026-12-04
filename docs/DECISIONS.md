@@ -131,3 +131,19 @@
 **Why not the others:** The original scope spends most of its time on skills the target roles do not ask for. Stopping now leaves only a data model.
 **Consequences:** pm4py, scikit-survival and Groq are no longer dependencies; D-004, D-005 and D-007 are deferred. The plan is re-cut into fewer phases.
 **Revisit if:** The target changes to SAP analytics or data roles, where process mining and prediction would count again.
+
+## D-009: Migration cut-over date and inactivity window
+**Date:** 2026-12-04 · **Status:** Accepted
+
+**Context:** The readiness report needs a default cut-over date and a window for "inactive" vendors and "stale" POs. PO items are created from January 2018 to January 2019; later events run to December 2019.
+
+| Option | Good | Bad |
+|---|---|---|
+| Cut-over 2019-01-01, 6-month window | Start of a fiscal year, the usual go-live; nearly every item exists; the log continues after it, so findings can be followed up | A 12-month window would cover the whole log and find nothing |
+| Cut-over 2018-10-01 | Quarter start; more items in flight | Two fifths of the items do not exist yet |
+| 12-month window | Common in real archiving rules | Only about 13 months of history before the cut-over |
+
+**Decision:** 2019-01-01 with a 6-month window; both are command-line options.
+**Why:** It matches how conversions are usually scheduled, and the data after the cut-over shows the window works: 5.1% of stale POs see any later activity, against 42–46% of other open items.
+**Consequences:** Results are labelled with the cut-over date; the README quotes this one.
+**Revisit if:** A longer log is used: move to 12 months.

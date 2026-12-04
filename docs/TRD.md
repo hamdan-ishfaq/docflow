@@ -111,18 +111,18 @@ Run: `python -m docflow.migration --cutover YYYY-MM-DD`. Only events on or befor
 |---|---|---|
 | Business Partner conversion | Same normalised name under more than one vendor number | `BP_DUPLICATE_NAME` (merge or keep decision) |
 | | Blank or placeholder vendor name | `BP_MISSING_NAME` |
-| | No PO activity in the 12 months before cut-over | `BP_INACTIVE` (do not migrate; archive) |
+| | No PO activity in the inactivity window (default 6 months) before cut-over | `BP_INACTIVE` (do not migrate; archive) |
 | | Mandatory BP/CVI fields absent from the source (address, tax number, bank, payment terms, reconciliation account) | Listed once as a data gap: cannot be checked from this log, and would block CVI in a real project |
 | Open items at cut-over | GR expected, none posted | `OPEN_PO` |
 | | GR posted, no invoice | `GR_NOT_INVOICED` (GR/IR balance) |
 | | Invoice posted, no GR, in a 3-way flow | `INVOICED_NOT_RECEIVED` |
 | | Invoice posted, not cleared | `OPEN_AP_ITEM` |
-| | No event for 12 months and not deleted | `STALE_PO` (close before migration) |
+| | Not completed, not deleted, no event in the inactivity window | `STALE_PO` (close before migration) |
 | Orphan / inconsistent documents | GR reversal with no earlier GR on the item | `ORPHAN_GR_CANCEL` |
 | | Clearing with no invoice on the item | `ORPHAN_CLEARING` |
 | | Any event after the item's final deletion | `ACTIVITY_AFTER_DELETE` |
 
-The default cut-over date is chosen from the data in the migration phase so that a meaningful share of items is open, and is recorded in DECISIONS.md.
+Defaults: cut-over 2019-01-01, inactivity window 6 months (D-009). Checks are SQL run from Python with the cut-over as a parameter, unit tested on hand-built tables. Because the log continues after the cut-over, `eval/migration_report.py` also reports the share of each open-item finding resolved later in the log.
 
 ### 5.5 API
 

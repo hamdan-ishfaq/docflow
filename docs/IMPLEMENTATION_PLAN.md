@@ -64,12 +64,14 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 
 **Goal:** the report a conversion team runs before cut-over.
 
-- [ ] Pick the default cut-over date from the data; record it in DECISIONS.md
-- [ ] Business Partner checks: `BP_DUPLICATE_NAME`, `BP_MISSING_NAME`, `BP_INACTIVE`; data-gap section for mandatory BP/CVI fields absent from the log
-- [ ] Open items: `OPEN_PO`, `GR_NOT_INVOICED`, `INVOICED_NOT_RECEIVED`, `OPEN_AP_ITEM`, `STALE_PO`
-- [ ] Orphans: `ORPHAN_GR_CANCEL`, `ORPHAN_CLEARING`, `ACTIVITY_AFTER_DELETE`
-- [ ] `mig_findings` mart and `python -m docflow.migration --cutover YYYY-MM-DD` writing Markdown and CSV to `reports/`
-- [ ] Unit test per finding type; hand-check 20 findings per type
+- [x] Pick the default cut-over date from the data; record it in DECISIONS.md (D-009: 2019-01-01, 6-month window)
+- [x] Business Partner checks: `BP_DUPLICATE_NAME`, `BP_MISSING_NAME`, `BP_INACTIVE`; data-gap section for mandatory BP/CVI fields absent from the log
+- [x] Open items: `OPEN_PO`, `GR_NOT_INVOICED`, `INVOICED_NOT_RECEIVED`, `OPEN_AP_ITEM`, `STALE_PO`
+- [x] Orphans: `ORPHAN_GR_CANCEL`, `ORPHAN_CLEARING`, `ACTIVITY_AFTER_DELETE`
+- [x] `mig_findings` mart and `python -m docflow.migration --cutover YYYY-MM-DD` writing Markdown and CSV to `reports/`
+- [x] Unit test per finding type
+- [x] Results with follow-up after cut-over (`eval/results/migration.md`)
+- [ ] **Hand-check** 20 findings per type in `eval/migration_check_sheet.md` (author's task)
 
 **Done when:** one command produces the report on full data and every finding links to its events.
 

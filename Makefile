@@ -3,7 +3,7 @@ UV  ?= uv
 DBT  = $(UV) run dbt --no-use-colors
 DBT_ARGS = --project-dir dbt --profiles-dir dbt
 
-.PHONY: setup data load sample build test lint all
+.PHONY: setup data load sample build migration test lint all
 
 setup:            ## install dependencies
 	$(UV) sync --locked
@@ -19,6 +19,9 @@ sample:           ## load the committed 5,000-item sample instead of the full lo
 
 build:            ## seed, model and test with dbt
 	$(DBT) build $(DBT_ARGS) $(if $(SAMPLE),--vars '{full_data: false}')
+
+migration:        ## readiness report (CUTOVER=YYYY-MM-DD to override)
+	$(UV) run python -m docflow.migration $(if $(CUTOVER),--cutover $(CUTOVER))
 
 test:             ## unit tests
 	$(UV) run pytest -q
