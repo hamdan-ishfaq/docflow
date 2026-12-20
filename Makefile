@@ -3,7 +3,7 @@ UV  ?= uv
 DBT  = $(UV) run dbt --no-use-colors
 DBT_ARGS = --project-dir dbt --profiles-dir dbt
 
-.PHONY: setup data load sample build migration powerbi serve test lint all
+.PHONY: setup data load sample build migration cockpit powerbi serve test lint all
 
 setup:            ## install dependencies
 	$(UV) sync --locked
@@ -23,6 +23,9 @@ build:            ## seed, model and test with dbt
 migration:        ## readiness report (CUTOVER=YYYY-MM-DD to override)
 	$(UV) run python -m docflow.migration $(if $(CUTOVER),--cutover $(CUTOVER))
 
+cockpit:          ## Migration Cockpit staging CSVs (CUTOVER=YYYY-MM-DD to override; after migration)
+	$(UV) run python -m docflow.migration.cockpit $(if $(CUTOVER),--cutover $(CUTOVER))
+
 powerbi:          ## write powerbi/DocFlow.xlsx for the Power BI service (after build and migration)
 	$(UV) run python -m docflow.powerbi
 
@@ -37,4 +40,4 @@ lint:             ## ruff and mypy
 	$(UV) run ruff format --check .
 	$(UV) run mypy
 
-all: setup data load build migration powerbi
+all: setup data load build migration cockpit powerbi
