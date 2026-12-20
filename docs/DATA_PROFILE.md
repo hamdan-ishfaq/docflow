@@ -33,7 +33,7 @@ Measured on the loaded file (`BPI_Challenge_2019.xes`, MD5 `4eb909242351193a61e1
 | Remove Payment Block | 57,136 |
 | Set Payment Block | 124 |
 
-Payment blocks are mostly set automatically when the invoice is posted, so "Set Payment Block" (124) is far rarer than "Remove Payment Block" (57,136). Block start is therefore not observable, which is why prediction targets invoice receipt → clearing.
+Payment blocks are mostly set automatically when the invoice is posted, so "Set Payment Block" (124) is far rarer than "Remove Payment Block" (57,136). Block start is therefore not observable, so a release is treated as the evidence that an invoice was blocked.
 
 ## Quality findings
 

@@ -84,7 +84,7 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 - [x] ~~React, one screen~~ replaced by Power BI (D-010): `make powerbi` writes the workbook; `powerbi/README.md` is the page-by-page guide
 - [ ] **Build the Power BI report** in the browser from the guide and save the four screenshots to `docs/img/` (author's task)
 - [x] API tests; record load times (`eval/results/speed.md`)
-- [ ] Docker Compose: `docker compose up` gives API and dashboard on the sample (not done: Docker not usable on the dev machine yet; `make` covers the same steps)
+- [ ] ~~Docker Compose~~ dropped: `make` covers the same steps
 - [x] README v1: what it is, a screenshot, how to run, first results
 
 **Done when:** a stranger can clone, run one command, and click from "top vendors by exceptions" to one item's evidence.
@@ -95,6 +95,18 @@ Remaining: about 4–5 weeks part-time to ship point A (estimate). Certification
 - [x] Configuration advice: `mart_config_advice` ranks spend area and flow by blocked item-days, with tolerance and GR-based IV advice (Power BI page 4)
 
 **Done when:** OData endpoints have tests against the sample, and the advice table is reproducible from a script.
+
+## Phase 5c: Case study (2026-12-21)
+
+Reframes the repo around the documents a consultant hands a client.
+
+- [x] README leads with deliverables and findings
+- [x] `docs/case-study/PROCESS_REVIEW.md`: five findings with configuration recommendations
+- [x] `docs/case-study/MIGRATION_PACKAGE.md` and `python -m docflow.migration.cockpit` (Migration Cockpit-shaped staging files)
+- [x] `docs/case-study/TEST_SCRIPTS.md`: UAT scripts tied to real items (not yet executed)
+- [x] Trace shows every event, its SAP transaction and the rule evidence
+- [x] DuckDB memory and temp-spill caps on every connection (a runaway join filled ~350 GiB of temp)
+- [ ] Run the test scripts in an S/4HANA training system and add screenshots (needs system access)
 
 ## Phase 6: Release
 

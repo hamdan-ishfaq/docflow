@@ -60,7 +60,7 @@ The users below are the roles a functional consultant works with; the demo is to
 1. Give every P2P item exactly one match status and reason, under its own matching flow (3-way invoice after GR, 3-way invoice before GR, 2-way, consignment).
 2. Flag control breaches: after-the-fact POs, segregation-of-duties conflicts and rework.
 3. Report migration readiness for a chosen cut-over date: vendor master issues, open items by type, orphan documents.
-4. Show KPIs and exceptions in one screen, with a drill-down to any item's document flow.
+4. Show KPIs and exceptions in a Power BI report, with a drill-through to any item's document flow (D-010).
 5. Expose purchase-order data through an API shaped like S/4HANA's OData purchase-order service.
 
 **Non-goals**
@@ -83,7 +83,7 @@ P0 is the first release. P1 is worth adding once P0 is shown. P2 only if time al
 | P0 | Source-to-pay | Match rules with SAP-style reason codes and tolerance settings | Every item has one status; agreement with a 200-item hand-labelled sample is reported |
 | P0 | Source-to-pay | Control checks: after-the-fact PO, segregation of duties, rework | Each flag lists the events behind it |
 | P0 | Migration | Readiness report for a cut-over date: Business Partner conversion checks, open items by type, orphan documents | One command produces the report; each finding links to its rows |
-| P0 | Dashboard | One screen: KPIs, exceptions by reason and vendor, filters, item drill-down timeline | "Top 10 vendors by exception count" and one item's evidence in two clicks |
+| P0 | Dashboard | Power BI report: KPIs, exceptions by reason and vendor, slicers, drill-through to the item's events | "Top 10 vendors by exception count" and one item's evidence in two clicks |
 | P1 | Integration | OData-style read API: `PurchaseOrder`, `PurchaseOrderItem` with S/4HANA API field names | `$filter`, `$top`, `$skip`, `$select` work and follow the S/4HANA API pattern |
 | P1 | Source-to-pay | Configuration advice: spend areas where a tolerance or GR-based IV change would remove most blocks | Each line links to the items behind it |
 | P2 | Integration | Adapter for the SAP Business Accelerator Hub sandbox purchase-order API | The match rules run on a sandbox response |
@@ -118,7 +118,7 @@ Ordered by weight for an SAP functional role.
 
 ## 7. Scope guard
 
-- **Ship point A (about 4–5 weeks part-time, estimate):** match and control rules, migration readiness, one-screen dashboard on top of the finished data model. This is the release to show in interviews.
-- **Ship point B (optional):** OData API and configuration advice.
+- **Ship point A (about 4–5 weeks part-time, estimate):** match and control rules, migration readiness, a Power BI report on top of the finished data model. This is the release to show in interviews.
+- **Ship point B (optional):** OData API and configuration advice. Both were built before ship point A was finished; nothing more is added before C_TS452.
 - If time runs short, cut in this order: P2, then configuration advice, then the OData API. Never cut tests, the hand-labelled evaluation or migration readiness.
 - Time saved goes to the C_TS452 certification, not to new features.
