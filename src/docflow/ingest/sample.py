@@ -14,7 +14,7 @@ from pathlib import Path
 
 import duckdb
 
-from docflow.paths import DB_PATH, SAMPLE_DIR
+from docflow.paths import DB_PATH, DUCKDB_CONFIG, SAMPLE_DIR
 
 # Items per match flow; small flows are over-represented on purpose.
 PER_FLOW = {
@@ -64,7 +64,7 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with duckdb.connect(str(DB_PATH)) as con:
+    with duckdb.connect(str(DB_PATH), config=DUCKDB_CONFIG) as con:
         if argv == ["build"]:
             print(f"sample items={build(con)} written to {SAMPLE_DIR}")
         else:

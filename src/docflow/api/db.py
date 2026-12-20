@@ -11,7 +11,7 @@ from docflow import paths
 
 @lru_cache(maxsize=1)
 def _connection() -> duckdb.DuckDBPyConnection:
-    con = duckdb.connect(str(paths.DB_PATH), read_only=True)
+    con = duckdb.connect(str(paths.DB_PATH), read_only=True, config=paths.DUCKDB_CONFIG)
     con.execute("set TimeZone = 'UTC'")
     return con
 

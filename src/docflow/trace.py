@@ -7,7 +7,7 @@ import sys
 
 import duckdb
 
-from docflow.paths import DB_PATH
+from docflow.paths import DB_PATH, DUCKDB_CONFIG
 
 TRACE_SQL = """
 -- Events in one minute are common, so ties keep document order: the PO item first,
@@ -36,7 +36,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
-    with duckdb.connect(str(DB_PATH), read_only=True) as con:
+    with duckdb.connect(str(DB_PATH), read_only=True, config=DUCKDB_CONFIG) as con:
         con.execute("set TimeZone = 'UTC'")
         rows = trace(con, *argv)
     if not rows:

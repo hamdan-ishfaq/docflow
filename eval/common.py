@@ -8,14 +8,14 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from docflow.paths import DB_PATH  # noqa: E402
+from docflow.paths import DB_PATH, DUCKDB_CONFIG  # noqa: E402
 
 EVAL_DIR = ROOT / "eval"
 RESULTS_DIR = EVAL_DIR / "results"
 
 
 def connect() -> duckdb.DuckDBPyConnection:
-    con = duckdb.connect(str(DB_PATH), read_only=True)
+    con = duckdb.connect(str(DB_PATH), read_only=True, config=DUCKDB_CONFIG)
     con.execute("set TimeZone = 'UTC'")
     return con
 

@@ -7,3 +7,5 @@ docflow:
       threads: 4
       settings:
         TimeZone: UTC
+        memory_limit: "{{ env_var('DOCFLOW_MEMORY_LIMIT', '4GB') }}"
+        max_temp_directory_size: "{{ env_var('DOCFLOW_MAX_TEMP', '20GiB') }}"
