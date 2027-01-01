@@ -22,7 +22,7 @@ from docflow.rules.model import (
     Tolerances,
 )
 from docflow.spark import lake, rules
-from docflow.spark.rounding import exact_round
+from docflow.spark.rounding import exact_median, exact_round
 
 
 def _outcome(status: str, reason: str, ids: Column) -> Column:
@@ -168,7 +168,7 @@ def kpis(mart: DataFrame, *by: str) -> DataFrame:
         count(status == CLOSED).alias("closed"),
         exact_round(first_pass, 1).alias("first_pass_match_rate"),
         exact_round(100.0 * F.avg(F.col("is_touchless").cast("int")), 1).alias("touchless_rate"),
-        F.median("invoice_to_clear_days").alias("invoice_to_clear_days_median"),
+        exact_median("invoice_to_clear_days").alias("invoice_to_clear_days_median"),
         exact_round(100.0 * F.avg(has("RETRO_PO").cast("int")), 2).alias("retro_po_share"),
         count(has(SOD_CREATE_RECEIVE, SOD_CREATE_INVOICE)).alias("sod_conflicts"),
     )

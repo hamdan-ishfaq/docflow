@@ -13,7 +13,7 @@ pytestmark = pytest.mark.spark
 
 from docflow.ingest.xes import CASE_SCHEMA, EVENT_SCHEMA  # noqa: E402
 from docflow.spark import bronze, gold, lake, silver  # noqa: E402
-from docflow.spark.rounding import half_up  # noqa: E402
+from docflow.spark.rounding import exact_median, half_up  # noqa: E402
 
 A, B = "4500000001_00010", "4500000002_00010"
 
@@ -113,3 +113,12 @@ def test_rounding_matches_duckdb():
         "select round(v, 1), round(v, 2) from (select unnest(?::double[]) as v)", [values]
     ).fetchall()
     assert rows == [(half_up(v, 1), half_up(v, 2)) for v in values]
+
+
+def test_median_matches_duckdb(spark):
+    groups = {"even": [0.1, 22.1, 22.2, 90.3], "odd": [5.0, 1.0, 3.0], "one": [7.5]}
+    rows = [(group, v) for group, values in groups.items() for v in values]
+    got = spark.createDataFrame(rows, "g string, v double").groupBy("g").agg(exact_median("v"))
+    sql = "select median(v) from (select unnest(?::double[]) as v)"
+    want = {g: duckdb.execute(sql, [v]).fetchone() for g, v in groups.items()}
+    assert {r[0]: (r[1],) for r in got.collect()} == want

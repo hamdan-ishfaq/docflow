@@ -1,4 +1,4 @@
-"""Rounding as DuckDB does it, for columns that must match to the last digit."""
+"""Rounding and medians as DuckDB does them, for columns that must match to the last digit."""
 
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -11,6 +11,16 @@ def half_up(value: float | None, places: int) -> float | None:
     if value is None:
         return None
     return float(Decimal(value).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP))
+
+
+def exact_median(name: str) -> Column:
+    """0.5*low + 0.5*high of the two middle values.
+
+    F.median computes low + (high - low) * 0.5, which can differ in the last bit.
+    """
+    low = f"percentile_disc(0.5) within group (order by {name})"
+    high = f"percentile_disc(0.5) within group (order by {name} desc)"
+    return F.expr(f"0.5D * {low} + 0.5D * {high}")
 
 
 def exact_round(column: Column, places: int) -> Column:
