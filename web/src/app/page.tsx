@@ -1,10 +1,12 @@
 import Link from 'next/link'
+import { WarmUp } from '@/components/WarmUp'
 import { date, days, stage } from '@/lib/labels'
 import { getDb } from '@/server/db/client'
 import { getItem } from '@/server/services/items'
 import { getMeta } from '@/server/services/overview'
 
-export const dynamic = 'force-dynamic'
+// Same for every visitor, so it is built once and opens at once.
+export const dynamic = 'force-static'
 
 export default async function Start() {
   const db = await getDb()
@@ -16,6 +18,7 @@ export default async function Start() {
 
   return (
     <>
+      <WarmUp />
       <section className="card grid gap-6 lg:grid-cols-[3fr_2fr]" aria-labelledby="start-title">
         <div className="flex flex-col items-start gap-4">
           <p className="chip chip-fault">Blocked invoice</p>
