@@ -80,7 +80,7 @@ def compare(expected: DataFrame, actual: DataFrame, keys: list[str]) -> dict[str
         ],
     ).first()
     assert counts is not None
-    result = counts.asDict()
+    result: dict[str, int] = counts.asDict()
     result["repeated keys"] = actual.groupBy(*keys).count().where("count > 1").count()
     return result
 

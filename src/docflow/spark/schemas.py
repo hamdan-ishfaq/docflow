@@ -2,6 +2,7 @@
 
 from pyspark.sql.types import (
     BooleanType,
+    DataType,
     DoubleType,
     IntegerType,
     LongType,
@@ -12,8 +13,8 @@ from pyspark.sql.types import (
 )
 
 
-def _schema(*fields: tuple[str, object]) -> StructType:
-    return StructType([StructField(name, kind) for name, kind in fields])  # type: ignore[arg-type]
+def _schema(*fields: tuple[str, DataType]) -> StructType:
+    return StructType([StructField(name, kind) for name, kind in fields])
 
 
 STR, BOOL = StringType(), BooleanType()
