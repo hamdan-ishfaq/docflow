@@ -1,6 +1,6 @@
 # DocFlow: Technical Requirements
 
-Read with [PRD.md](PRD.md). Decisions behind the choices here are in [DECISIONS.md](DECISIONS.md). Scope was narrowed on 2026-12-04 to procure-to-pay rules, controls and migration readiness (D-008).
+Read with [PRD.md](PRD.md). Decisions behind the choices here are in [DECISIONS.md](DECISIONS.md). Scope was narrowed on 2026-12-04 to procure-to-pay rules, controls and migration readiness (D-008). D-011 added the PySpark pipeline ([SPARK.md](SPARK.md)) and the web app ([web/](../web/README.md)).
 
 ## 1. Data sources
 
@@ -62,7 +62,7 @@ The rules engine is the only component that sets an item's status. Migration che
 | Storage, transforms | DuckDB file; dbt-core with dbt-duckdb for staging → SAP-shaped → marts, with dbt tests as the data-quality gate |
 | API | FastAPI, Pydantic v2 |
 | Dashboard | Power BI service (browser), fed by `powerbi/DocFlow.xlsx` from `python -m docflow.powerbi`; build guide in `powerbi/README.md` (D-010) |
-| Ops | Docker Compose, GitHub Actions (lint, format, type check, tests, dbt build on a sample) |
+| Ops | Makefile; GitHub Actions (lint, format, type check, tests, dbt build on a sample). Every DuckDB connection and the dbt profile cap memory at 4 GB and temp spill at 20 GiB (`DOCFLOW_MEMORY_LIMIT`, `DOCFLOW_MAX_TEMP`). Docker Compose was planned and not built: `make` covers the same steps |
 
 ## 5. Components
 
@@ -130,10 +130,20 @@ Defaults: cut-over 2019-01-01, inactivity window 6 months (D-009). Checks are SQ
 - P1, S/4HANA-style: `GET /odata/PurchaseOrder`, `/odata/PurchaseOrderItem` with `$filter`, `$top`, `$skip`, `$select` and S/4HANA API field names (`PurchaseOrder`, `PurchaseOrderItem`, `Supplier`, `CompanyCode`). A subset that follows the pattern, not a full OData implementation; the README says so.
 - P2 sandbox adapter: maps a response from the SAP Business Accelerator Hub sandbox purchase-order API into `ekko`/`ekpo` and runs `check` on it. The key stays in `.env`.
 
-### 5.6 Dashboard
+### 5.6 Dashboard (Power BI, D-010)
 
-- One screen: KPI row (first-pass match rate, touchless rate, invoice-to-clear days, retro-PO share, SoD conflicts), exceptions by reason and vendor, filters, item drill-down timeline with the failed check highlighted, and a migration-readiness tab.
-- Reads only from the API. Built as a static bundle.
+- `python -m docflow.powerbi` writes `powerbi/DocFlow.xlsx`: one named Excel table per sheet (`Items`, `Flags`, `Events`, `Migration`, `ConfigAdvice`), with 0/1 KPI columns so every card is a plain Sum or Average. A test checks that the first-pass column reproduces the `/kpis` value.
+- The report is built by hand in the Power BI service in a browser, following `powerbi/README.md`, which gives the expected value of every visual. Four pages: match and controls, document-flow drill-through with the rule evidence highlighted, migration readiness, configuration advice.
+- It does not read from the API; the API stays for OData-style access.
+
+### 5.7 Migration Cockpit export
+
+- `python -m docflow.migration.cockpit [--cutover YYYY-MM-DD]` writes `reports/cockpit_<date>/`: `supplier.csv`, `open_purchase_order.csv`, `supplier_open_item.csv`, shaped after the Migration Cockpit objects *Supplier*, *Purchase order (only open PO)* and *Supplier open item*, plus `cockpit_summary.md`.
+- Selection: suppliers with a PO before cut-over minus `BP_INACTIVE`; PO items with an open-balance finding minus `STALE_PO`; every `OPEN_AP_ITEM`. Columns the templates need but the log lacks are written empty and listed as gaps.
+
+### 5.8 Trace
+
+- `python -m docflow.trace <PO> <item>` prints the item's status and reason, every event with its SAP transaction and user, the events each rule cites as evidence (`<- CODE`), and the item's flags.
 
 ## 6. Repository layout
 
@@ -180,4 +190,4 @@ Every number in the README comes from a script in `eval/`.
 | Vendor master has only number and name | BP conversion checks are thin | Run what the data supports; list the missing mandatory fields as a data gap, as a real readiness report would |
 | Anonymised amounts | No real euro figures | Report shares, ratios and days only |
 | Scope drifting back to AI features | Ship point A slips | Non-goals in the PRD; new features need a DECISIONS entry |
-| Time taken from certification study | Weaker application overall | Ship point A is the stopping point; P1 only after C_TS452 |
+| Time taken from certification study | Weaker application overall | Ship point A is the stopping point. P1 (OData, configuration advice) was built anyway because it was quick; P2 waits until after C_TS452 |

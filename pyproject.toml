@@ -15,12 +15,17 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
+    "httpx2>=2.18.1",
     "hypothesis>=6.170.28",
     "mypy>=2.4.1",
     "pytest>=8",
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20261122",
+]
+spark = [
+    "delta-spark>=4.5,<4.6",
+    "jdk4py>=21,<22",
+    "pyspark>=4.3,<4.4",
 ]
 
 [build-system]
@@ -39,6 +44,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["spark: needs the optional spark group (uv sync --group spark)"]
 
 [tool.mypy]
 python_version = "3.12"

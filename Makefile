@@ -3,7 +3,7 @@ UV  ?= uv
 DBT  = $(UV) run dbt --no-use-colors
 DBT_ARGS = --project-dir dbt --profiles-dir dbt
 
-.PHONY: setup data load sample build migration powerbi serve test lint all
+.PHONY: setup data load sample build migration cockpit powerbi serve test lint spark spark-parity all
 
 setup:            ## install dependencies
 	$(UV) sync --locked
@@ -23,8 +23,17 @@ build:            ## seed, model and test with dbt
 migration:        ## readiness report (CUTOVER=YYYY-MM-DD to override)
 	$(UV) run python -m docflow.migration $(if $(CUTOVER),--cutover $(CUTOVER))
 
+cockpit:          ## Migration Cockpit staging CSVs (CUTOVER=YYYY-MM-DD to override; after migration)
+	$(UV) run python -m docflow.migration.cockpit $(if $(CUTOVER),--cutover $(CUTOVER))
+
 powerbi:          ## write powerbi/DocFlow.xlsx for the Power BI service (after build and migration)
 	$(UV) run python -m docflow.powerbi
+
+spark:            ## PySpark pipeline into data/spark (INPUT=dir; default: the committed sample)
+	$(UV) run --group spark python -m docflow.spark $(if $(INPUT),--input $(INPUT))
+
+spark-parity:     ## compare Spark gold with the DuckDB build of the same data (DOCFLOW_DB)
+	$(UV) run --group spark python -m docflow.spark.parity
 
 serve:            ## API on http://localhost:8000 (docs at /docs)
 	$(UV) run uvicorn docflow.api.app:app --port 8000
@@ -37,4 +46,4 @@ lint:             ## ruff and mypy
 	$(UV) run ruff format --check .
 	$(UV) run mypy
 
-all: setup data load build migration powerbi
+all: setup data load build migration cockpit powerbi

@@ -11,7 +11,7 @@ import duckdb
 
 from docflow.migration.checks import FINDINGS, Params, findings
 from docflow.migration.report import render
-from docflow.paths import DB_PATH, ROOT
+from docflow.paths import DB_PATH, DUCKDB_CONFIG, ROOT
 
 DEFAULT_CUTOVER = date(2019, 1, 1)  # start of a fiscal year, the usual go-live; see D-009
 
@@ -26,7 +26,7 @@ def main() -> None:
     out_dir = ROOT / "reports"
     out_dir.mkdir(exist_ok=True)
     stem = out_dir / f"migration_{params.cutover:%Y-%m-%d}"
-    with duckdb.connect(str(DB_PATH)) as con:
+    with duckdb.connect(str(DB_PATH), config=DUCKDB_CONFIG) as con:
         con.execute("set TimeZone = 'UTC'")
         findings(con, params).to_table("mig_findings_new")
         con.execute(

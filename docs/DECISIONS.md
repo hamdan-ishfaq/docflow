@@ -115,22 +115,22 @@
 **Consequences:** Evaluation runs are throttled and cached to stay within free-tier limits. Only questions and tool results from public, anonymised or simulated data leave the machine.
 **Revisit if:** Free-tier limits block the 50-question evaluation, or the chosen model is withdrawn.
 
-## D-008: Narrow scope to an SAP functional portfolio
-**Date:** 2026-12-04 · **Status:** Accepted (supersedes D-001)
+## D-008: Narrow scope to SAP process and migration work
+**Date:** 2026-12-04 · **Status:** Accepted (supersedes D-001); the limits on an assistant and a web app were lifted by D-011
 
-**Context:** The target is an entry-level SAP functional role (MM first, then SD or Ariba) at an SAP implementation partner. Postings and company pages checked in December 2026 (Systems Limited as reference; see PRD section 1) show freshers hired through a general trainee programme, and SAP posts that value process knowledge, S/4HANA migration (greenfield/brownfield) and OData. None mention ML prediction, LLM assistants or process mining. The author's other projects already show AI work, and Phase 1 is done.
+**Context:** The first scope covered prediction, process mining, an assistant and two processes. The SAP work (process knowledge, S/4HANA migration, OData) is what makes the analysis useful to a client, and Phase 1 is done.
 
 | Option | Good | Bad | Effort |
 |---|---|---|---|
-| Keep D-001 scope (P2P + O2C, mining, prediction, assistant) | Broad | ~11 wk; most of it does not count for a functional role; AI-heavy CV gets heavier | ~11 wk (estimate) |
+| Keep D-001 scope (P2P + O2C, mining, prediction, assistant) | Broad | ~11 wk; most of it is not SAP process work | ~11 wk (estimate) |
 | P2P rules + controls + migration readiness + one-screen dashboard; OData P1 | Every feature maps to functional or migration work; uses the finished data model | One process only; less visual | ~4–5 wk (estimate) |
-| Stop after Phase 1 | No more time spent | No rules or migration story to tell in an interview | 0 |
+| Stop after Phase 1 | No more time spent | No rules and no migration checks | 0 |
 
 **Decision:** The second option. Migration readiness moves from P2 to P0. Prediction and the assistant are dropped; process mining and O2C become P2.
-**Why:** It is the shortest path to a project a functional interviewer recognises, and it leaves time for the C_TS452 certification.
-**Why not the others:** The original scope spends most of its time on skills the target roles do not ask for. Stopping now leaves only a data model.
+**Why:** It is the shortest path to something an SAP consultant recognises and can use.
+**Why not the others:** The original scope spends most of its time outside the process. Stopping now leaves only a data model.
 **Consequences:** pm4py, scikit-survival and Groq are no longer dependencies; D-004, D-005 and D-007 are deferred. The plan is re-cut into fewer phases.
-**Revisit if:** The target changes to SAP analytics or data roles, where process mining and prediction would count again.
+**Revisit if:** The project needs a work tool or larger data.
 
 ## D-009: Migration cut-over date and inactivity window
 **Date:** 2026-12-04 · **Status:** Accepted
@@ -151,15 +151,31 @@
 ## D-010: Power BI replaces the React dashboard
 **Date:** 2026-12-04 · **Status:** Accepted · **Supersedes:** D-003
 
-**Context:** The React dashboard was built and merged (PR #7). The author wants the dashboard in Power BI instead: SAP functional and analyst postings ask for Power BI, and nobody asks for React. The author works on Linux, where Power BI Desktop does not run.
+**Context:** The React dashboard was built and merged (PR #7). The author wants the dashboard in Power BI instead: SAP functional and analyst teams report in Power BI. The author works on Linux, where Power BI Desktop does not run.
 
 | Option | Good | Bad |
 |---|---|---|
-| Power BI service in the browser, fed by an Excel export | Runs on Linux; the skill named in postings; building the report is the author's own work to show | Needs a work or school Microsoft account; the report is built by hand, so it is not in CI; screenshots stand in for a live demo |
+| Power BI service in the browser, fed by an Excel export | Runs on Linux; the tool those teams already use | Needs a work or school Microsoft account; the report is built by hand, so it is not in CI; screenshots stand in for a live demo |
 | Power BI Desktop with a .pbip project in the repo | Report as code, reviewable | Needs Windows, which the author does not have |
-| Keep React | Already done and tested | Not what the target roles use; two dashboards to keep in step if both stay |
+| Keep React | Already done and tested | Not what those teams use; two dashboards to keep in step if both stay |
 
 **Decision:** Remove the React app. `python -m docflow.powerbi` writes `powerbi/DocFlow.xlsx` (one named Excel table per sheet); `powerbi/README.md` is the build guide with the expected value of every visual. The FastAPI and OData endpoints stay.
-**Why:** The dashboard's job is to show the hiring manager the author can do what the role uses.
+**Why:** A report belongs in the tool its readers already use.
 **Consequences:** KPI logic now lives in the export's 0/1 columns as well as in `/kpis`; a test checks that the first-pass column reproduces the KPI. The guide lists expected numbers so a hand-built report can be checked.
 **Revisit if:** The author gets Windows: move the report into a .pbip project in the repo.
+
+## D-011: Add a PySpark pipeline and a web app with an assistant
+**Date:** 2027-01-01 · **Status:** Accepted (lifts the assistant and web app limits of D-008; the Power BI decision D-010 stays)
+
+**Context:** The review shows what went wrong over a year. Two things were missing: a tool for the person who handles one blocked invoice today, and a way to run the same rules when the history does not fit on one machine.
+
+| Option | Good | Bad |
+|---|---|---|
+| Keep the reports only | Nothing to maintain | No way to act on a finding; DuckDB is the only engine |
+| Web app and PySpark pipeline next to the DuckDB build | A work tool with approvals; the rules run on Spark and are checked against DuckDB | A second copy of the rules, kept equal by a parity check in CI |
+| Replace DuckDB with Spark | One engine | Slower and heavier for data that fits on a laptop |
+
+**Decision:** The second option. The web app (Next.js, TypeScript, PostgreSQL) reads the same item statuses. Its assistant calls typed tools and can only propose; a person approves, and every action is simulated.
+**Why the model does not write the answer:** In the first version the model wrote sentences and cited events, and code checked that the events existed. In a live test it cited real events for two false claims: that an invoice came before the goods, and that the price differed. Now code writes every fact from the data and the model only chooses which facts answer the question.
+**Consequences:** Two engines must agree: `make spark-parity` compares every column and fails on any difference. The assistant cannot say anything that is not already a fact in the code.
+**Revisit if:** A question needs a fact the tools do not offer: add the fact, do not loosen the rule.

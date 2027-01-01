@@ -47,6 +47,32 @@ def main() -> None:
     ).fetchall()
     first_pass = con.execute(FIRST_PASS_SQL.format(table="item_status")).fetchall()[0][0]
 
+    touchless, median_all = con.execute(
+        """
+        select round(100.0 * avg(is_touchless::int), 1),
+               round(median(invoice_to_clear_days), 1)
+        from mart_items
+        """
+    ).fetchall()[0]
+    median_by_flow = con.execute(
+        """
+        select flow, count(invoice_to_clear_days) as items,
+               round(median(invoice_to_clear_days), 1) as median_days
+        from mart_items where invoice_to_clear_days is not null
+        group by 1 order by items desc
+        """
+    ).fetchall()
+    median_by_reason = con.execute(
+        """
+        select reason_code, count(invoice_to_clear_days) as items,
+               round(median(invoice_to_clear_days), 1) as median_days
+        from mart_items
+        where invoice_to_clear_days is not null
+          and reason_code in ('BLOCKED_THEN_RELEASED', 'MATCHED')
+        group by 1 order by 1
+        """
+    ).fetchall()
+
     sensitivity = []
     for pct in (0.0, 5.0, 10.0):
         res = run(con, con.table("ekpo"), con.table("stg_p2p_events"), Tolerances(qty_pct=pct))
@@ -84,6 +110,20 @@ def main() -> None:
         "per-document values, so the effect on the overall rate is small.",
         "",
         md_table(["Tolerance", "VALUE_EXCEEDS_GR items", "First-pass match %"], sensitivity),
+        "",
+        "## KPIs",
+        "",
+        f"Touchless rate (share of all items in `mart_items` with no manual touch): "
+        f"**{touchless}%**. Median days from invoice to clearing, over items that have "
+        f"both: **{median_all}**.",
+        "",
+        "### Median days from invoice to clearing by match flow",
+        "",
+        md_table(["Flow", "Items", "Median days"], median_by_flow),
+        "",
+        "### Median days from invoice to clearing by reason code",
+        "",
+        md_table(["Reason", "Items", "Median days"], median_by_reason),
         "",
     ]
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)

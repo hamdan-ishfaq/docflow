@@ -46,3 +46,22 @@ per-document values, so the effect on the overall rate is small.
 | 0% | 459 | 78.2 |
 | 5% | 27 | 78.3 |
 | 10% | 21 | 78.3 |
+
+## KPIs
+
+Touchless rate (share of all items in `mart_items` with no manual touch): **69.1%**. Median days from invoice to clearing, over items that have both: **42.1**.
+
+### Median days from invoice to clearing by match flow
+
+| Flow | Items | Median days |
+|---|---|---|
+| 3-way match, invoice before GR | 173,305 | 42.9 |
+| 3-way match, invoice after GR | 9,672 | 26.3 |
+| 2-way match | 303 | 5.2 |
+
+### Median days from invoice to clearing by reason code
+
+| Reason | Items | Median days |
+|---|---|---|
+| BLOCKED_THEN_RELEASED | 35,542 | 50.8 |
+| MATCHED | 146,262 | 38.8 |

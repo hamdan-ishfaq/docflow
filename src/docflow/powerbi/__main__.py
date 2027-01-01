@@ -19,7 +19,7 @@ from typing import Any
 import duckdb
 import xlsxwriter
 
-from docflow.paths import DB_PATH, ROOT
+from docflow.paths import DB_PATH, DUCKDB_CONFIG, ROOT
 
 OUT = ROOT / "powerbi" / "DocFlow.xlsx"
 EXCEL_ROW_LIMIT = 1_048_575
@@ -194,7 +194,7 @@ def _write(book: Any, name: str, con: duckdb.DuckDBPyConnection, sql: str) -> in
 def export(db: Path, out: Path) -> dict[str, int]:
     """Write the workbook; returns rows per table."""
     out.parent.mkdir(exist_ok=True)
-    with duckdb.connect(str(db), read_only=True) as con:
+    with duckdb.connect(str(db), read_only=True, config=DUCKDB_CONFIG) as con:
         con.execute("set TimeZone = 'UTC'")
         try:
             con.execute("select 1 from mig_findings limit 1")

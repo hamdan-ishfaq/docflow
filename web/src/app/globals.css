@@ -1,0 +1,189 @@
+@import 'tailwindcss';
+
+/*
+ * The portfolio's look: ink and glass on marker yellow, red only for what is wrong.
+ * Calm version for a work tool: same colours and panes, smaller sizes.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --page: #ffcb3d;
+  --surface: #ffffff;
+  --row: rgb(35 28 16 / 0.055);
+  --ink: #1c1812;
+  --soft: #544c3e;
+  --line: rgb(28 24 18 / 0.14);
+  --line-strong: rgb(28 24 18 / 0.5);
+  --bar: #1c1812;
+  --fault: #a81f13;
+  --fault-bg: rgb(220 47 31 / 0.08);
+  --marker: #ffc42e;
+  --on-marker: #1c1812;
+  --proof-bg: rgb(255 196 46 / 0.22);
+  --glass: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.6);
+  --glass-shine: #ffffff;
+  --glass-shadow: rgb(120 80 0 / 0.26);
+  --wall-0: #ffcb3d;
+  --wall-1: #ffd966;
+  --wall-2: #ffbd1f;
+  --wall-3: #ffd454;
+  --wall-4: #fff0c2;
+  --focus: #1c1812;
+}
+
+html.dark {
+  color-scheme: dark;
+  --page: #121212;
+  --surface: #262626;
+  --row: rgb(255 255 255 / 0.07);
+  --ink: #f6f4ef;
+  --soft: #c9c5bb;
+  --line: rgb(255 255 255 / 0.13);
+  --line-strong: rgb(255 255 255 / 0.45);
+  --bar: #ffd04a;
+  --fault: #ff9c82;
+  --fault-bg: rgb(255 106 77 / 0.14);
+  --proof-bg: rgb(255 196 46 / 0.13);
+  --glass: rgb(38 38 38 / 0.84);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-shine: rgb(255 255 255 / 0.2);
+  --glass-shadow: rgb(0 0 0 / 0.5);
+  --wall-0: #121212;
+  --wall-1: #1f1f1f;
+  --wall-2: #3a2f12;
+  --wall-3: #191919;
+  --wall-4: #7d5b12;
+  --focus: #ffd04a;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-row: var(--row);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-fault: var(--fault);
+  --color-marker: var(--marker);
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html {
+  background: var(--wall-0);
+}
+
+body {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wallpaper {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100lvh;
+  background: var(--wall-0);
+  pointer-events: none;
+}
+.wall-1 { fill: var(--wall-1); }
+.wall-2 { fill: var(--wall-2); }
+.wall-3 { fill: var(--wall-3); }
+.wall-4 { fill: var(--wall-4); }
+
+@layer components {
+  .card {
+    min-width: 0;
+    padding: 1.25rem;
+    border-radius: 1.5rem;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      inset 0 0 0 1px var(--glass-edge),
+      0 18px 44px -18px var(--glass-shadow);
+  }
+  @media (min-width: 640px) {
+    .card { padding: 1.5rem; }
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.75rem;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms ease-out, background-color 120ms;
+  }
+  .btn:hover { background: var(--row); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
+  .btn-main {
+    border-color: var(--on-marker);
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .btn-main:hover { background: #ffb60a; }
+
+  .field {
+    min-height: 2.75rem;
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .chip {
+    display: inline-block;
+    border-radius: 0.5rem;
+    background: var(--row);
+    padding: 0.05rem 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .chip-fault { background: var(--fault-bg); color: var(--fault); }
+  .chip-proof { border: 1px solid var(--line-strong); font-variant-numeric: tabular-nums; }
+
+  .link { text-decoration: underline; text-underline-offset: 3px; }
+
+  .event {
+    border-radius: 0.875rem;
+    border: 1px solid transparent;
+    padding: 0.625rem 0.875rem;
+    scroll-margin-top: 1rem;
+  }
+  .event-proof { border-color: var(--line-strong); background: var(--proof-bg); }
+  .event:target { outline: 3px solid var(--focus); }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .card {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

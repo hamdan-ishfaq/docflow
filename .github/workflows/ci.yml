@@ -25,4 +25,46 @@ jobs:
           uv run dbt build --project-dir dbt --profiles-dir dbt --vars '{full_data: false}'
       - name: migration readiness on the sample
         run: uv run python -m docflow.migration
+      - name: web seed export on the sample
+        run: uv run python -m docflow.webexport
 
+
+  spark:
+    runs-on: ubuntu-latest
+    env:
+      DOCFLOW_DB: data/ci.duckdb
+      DOCFLOW_SPARK_MEMORY: 2g
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --group spark
+      - name: DuckDB build of the 5,000-item sample
+        run: |
+          uv run python -m docflow.ingest.sample load
+          uv run dbt build --project-dir dbt --profiles-dir dbt --vars '{full_data: false}'
+      - run: make spark spark-parity
+      - run: uv run pytest -q tests/spark
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
