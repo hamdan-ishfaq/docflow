@@ -32,7 +32,13 @@ Rebuild it from the repository root after loading the sample and running dbt (se
 
 ```bash
 uv run python -m docflow.webexport
+uv run python -m docflow.webexport --check   # fails if the committed file is stale
 ```
+
+CI runs the check after its dbt build, so a changed rule or model cannot leave
+the web app and its tool server answering from old results. The dbt tests do not
+catch this: with one payment event removed from the sample all of them still
+pass, and the check fails.
 
 A database is seeded only while it is empty. After a new export, drop its tables.
 Derived from BPI Challenge 2019 (CC BY 4.0, B.F. van Dongen, 4TU.ResearchData).
@@ -51,6 +57,14 @@ Derived from BPI Challenge 2019 (CC BY 4.0, B.F. van Dongen, 4TU.ResearchData).
   and saved answers per item. Without a key, or past a limit, rules answer.
 
 There is no login. A cookie gives each visitor their own proposals and history.
+
+## Tool server (MCP)
+
+`/api/mcp` is a streamable HTTP MCP server with two read-only tools,
+`lookup_purchase_order` and `explain_invoice_block`. It is off until
+`DOCFLOW_MCP_TOKEN` is set. It is a route in this app, not a second service, so
+it uses the same data, services and rate limit counter. Setup, and what it does
+and does not check about the caller: [Connect to NEXUS](../README.md#connect-to-nexus).
 
 ## Deploy on Vercel
 

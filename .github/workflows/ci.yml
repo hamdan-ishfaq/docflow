@@ -25,8 +25,8 @@ jobs:
           uv run dbt build --project-dir dbt --profiles-dir dbt --vars '{full_data: false}'
       - name: migration readiness on the sample
         run: uv run python -m docflow.migration
-      - name: web seed export on the sample
-        run: uv run python -m docflow.webexport
+      - name: the committed web seed matches this build
+        run: uv run python -m docflow.webexport --check
 
 
   spark:

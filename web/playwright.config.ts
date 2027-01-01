@@ -26,7 +26,13 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     // Empty values win over .env files: tests never call a real model or database.
-    env: { GROQ_API_KEY: '', GROQ_MODEL: '', DATABASE_URL: '', NEXT_TELEMETRY_DISABLED: '1' },
+    env: {
+      GROQ_API_KEY: '',
+      GROQ_MODEL: '',
+      DATABASE_URL: '',
+      NEXT_TELEMETRY_DISABLED: '1',
+      DOCFLOW_MCP_TOKEN: 'e2e-token-0123456789',
+    },
     timeout: 60_000,
   },
 })
