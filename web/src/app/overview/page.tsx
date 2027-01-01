@@ -3,7 +3,8 @@ import { count } from '@/lib/labels'
 import { getDb } from '@/server/db/client'
 import { getOverview } from '@/server/services/overview'
 
-export const dynamic = 'force-dynamic'
+// Same for every visitor, so it is built once and opens at once.
+export const dynamic = 'force-static'
 
 function Tiles({ tiles }: { tiles: [string, string, string][] }) {
   return (
