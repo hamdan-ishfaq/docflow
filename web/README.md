@@ -1,0 +1,59 @@
+# DocFlow web app
+
+A work tool for an accounts-payable lead: which invoices had a problem, why, the
+events that prove it, and what to do next. Next.js, TypeScript, Drizzle and
+PostgreSQL.
+
+```bash
+cd web
+npm ci
+npm run dev        # http://localhost:3000, no account or database needed
+```
+
+Without settings it runs on PGlite (embedded Postgres, in memory) and the
+assistant answers by rules. See [.env.example](.env.example) for a real database
+and a Groq model.
+
+## Checks
+
+```bash
+npm run lint && npm run typecheck && npm test
+npm run build && npm run test:e2e   # once: npx playwright install chromium
+```
+
+Set `CHROMIUM_PATH` to use a browser that is already installed.
+
+## Data
+
+`seed/seed.json.gz` is the 5,000-item sample with its events, flags, evidence and
+config advice, plus the published full-data KPIs read from `eval/results/rules.md`.
+Rebuild it from the repository root after loading the sample and running dbt (see
+`.github/workflows/ci.yml`):
+
+```bash
+uv run python -m docflow.webexport
+```
+
+A database is seeded only while it is empty. After a new export, drop its tables.
+Derived from BPI Challenge 2019 (CC BY 4.0, B.F. van Dongen, 4TU.ResearchData).
+
+## The assistant
+
+- Tools are typed (zod). Every step is streamed to the screen.
+- Every sentence is checked in code. One that cites an event no tool returned is
+  removed; one with no event is marked. The check proves that a cited event
+  exists, not that the sentence reads it correctly.
+- It can only propose. A person approves or rejects, once. Unique constraints on
+  the proposal and the idempotency key enforce that, and each step is logged.
+- Actions are **simulated**. No SAP system is connected.
+- At most 5 model requests per question, daily limits per visitor and in total,
+  and saved answers per item. Without a key, or past a limit, rules answer.
+
+There is no login. A cookie gives each visitor their own proposals and history.
+
+## Deploy on Vercel
+
+Set the root directory to `web/`. Set `DATABASE_URL`: the embedded database
+lives in one server instance's memory, so on serverless hosting a proposal made
+on one instance can be missing on the next. Run `npm run db:seed` once with that
+URL before the first visit.
