@@ -1,6 +1,6 @@
 # DocFlow: Technical Requirements
 
-Read with [PRD.md](PRD.md). Decisions behind the choices here are in [DECISIONS.md](DECISIONS.md). Scope was narrowed on 2026-12-04 to procure-to-pay rules, controls and migration readiness (D-008).
+Read with [PRD.md](PRD.md). Decisions behind the choices here are in [DECISIONS.md](DECISIONS.md). Scope was narrowed on 2026-12-04 to procure-to-pay rules, controls and migration readiness (D-008). D-011 added the PySpark pipeline ([SPARK.md](SPARK.md)) and the web app ([web/](../web/README.md)).
 
 ## 1. Data sources
 

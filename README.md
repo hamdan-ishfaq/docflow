@@ -4,6 +4,16 @@ A procure-to-pay review of a real company, done the way an SAP MM consultant wou
 
 The data is the **BPI Challenge 2019** event log from a multinational coatings and paints manufacturer: 251,734 PO items and 1,595,923 events, rebuilt into S/4HANA-shaped tables (EKKO, EKPO, EKBE, MATDOC, RBKP/RSEG, ACDOCA, Business Partner/CVI).
 
+Around the analysis there are three pieces of engineering:
+
+- **[Web app](web/README.md)** (Next.js, TypeScript, PostgreSQL): a work queue for the person who handles blocked invoices, with the events that prove each problem and an approval step.
+- **AI assistant** in that app: it calls typed tools and can only propose an action. Code writes every fact it shows, and the model chooses which facts answer the question. In an earlier version the model wrote the sentences and cited real events for false claims ([D-011](docs/DECISIONS.md)).
+- **[PySpark pipeline](docs/SPARK.md)** (Delta Lake, bronze, silver and gold): the same rules on Spark, compared with the DuckDB build column by column. Identical on all 251,734 items.
+
+```bash
+cd web && npm ci && npm run dev   # http://localhost:3000, no account, key or database needed
+```
+
 ## Deliverables
 
 | Document | What a client would get |
@@ -76,7 +86,7 @@ BPI 2019 (XES) ─► ingest ─► dbt: staging ─► S/4HANA-shaped tables �
                                      migration checks + Cockpit export ┘        FastAPI with OData-style endpoints
 ```
 
-Python 3.12, DuckDB, dbt (19 models, 54 data-quality and rule tests), FastAPI, Power BI. Rules are pure Python functions with a unit test per reason code; every finding keeps the IDs of the events that prove it.
+Python 3.12, DuckDB, dbt (19 models, 54 data-quality and rule tests), PySpark with Delta Lake, FastAPI, Next.js with TypeScript, PostgreSQL, Power BI. Rules are pure Python functions with a unit test per reason code; every finding keeps the IDs of the events that prove it.
 
 ```bash
 make setup      # install dependencies (uv)
@@ -86,6 +96,7 @@ make build      # dbt: tables, rules, marts and tests
 make migration  # readiness findings at 2019-01-01 (CUTOVER=YYYY-MM-DD to change)
 make cockpit    # Migration Cockpit-shaped staging files
 make powerbi    # powerbi/DocFlow.xlsx for the Power BI report
+make spark spark-parity   # the same rules on Spark, checked against DuckDB (docs/SPARK.md)
 make test lint  # pytest, ruff, mypy
 ```
 

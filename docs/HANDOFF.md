@@ -1,12 +1,12 @@
 # DocFlow: Handoff
 
-State of the project on **2026-12-21**, for whoever picks it up next (including the author after a break). Read this first, then [README.md](../README.md).
+State of the project on **2027-01-01**, for whoever picks it up next (including the author after a break). Read this first, then [README.md](../README.md).
 
 ## 1. What DocFlow is
 
-A P2P process review and S/4HANA conversion-readiness case study, built as a portfolio project for an entry-level **SAP MM functional consultant** role. It rebuilds the real BPI Challenge 2019 purchasing log (251,734 PO items, 1,595,923 events) into S/4HANA-shaped tables, gives every PO item one match status with an SAP-style reason code, flags control breaches, and turns the results into the documents a consultant hands a client: a process review with configuration recommendations, a migration package and test scripts.
+A P2P process review and S/4HANA conversion-readiness case study. It rebuilds the real BPI Challenge 2019 purchasing log (251,734 PO items, 1,595,923 events) into S/4HANA-shaped tables, gives every PO item one match status with an SAP-style reason code, flags control breaches, and turns the results into the documents a consultant hands a client: a process review with configuration recommendations, a migration package and test scripts.
 
-Out of scope (D-008): ML, LLM assistants, live SAP connection, hosted demo. Not affiliated with SAP SE.
+Since D-011 it also has a PySpark pipeline ([SPARK.md](SPARK.md)) and a web app with an assistant ([web/](../web/README.md)). Out of scope: ML and a live SAP connection. Not affiliated with SAP SE.
 
 ## 2. Status
 
@@ -16,19 +16,18 @@ Out of scope (D-008): ML, LLM assistants, live SAP connection, hosted demo. Not 
 | Case study documents (`docs/case-study/`) | Done: process review, migration package, test scripts |
 | Migration Cockpit-shaped export | Done (`make cockpit`) |
 | Trace with rule evidence | Done |
+| PySpark pipeline | Done; identical to DuckDB on the full log |
+| Web app and assistant | Done, tested; all actions are simulated |
 | Blind 200-item labelling | **Not started** (author's task) |
 | Migration hand-check, 20 per type | **Not started** (author's task) |
 | Power BI report and screenshots | **Not built** (needs a work or school Microsoft account) |
 | Test scripts run in an SAP system | **Not run** (needs system access) |
-| Release (merge to main, tag, public) | Not started |
 
-Checks on 2026-12-21: ruff and mypy clean, **81 tests pass with no warnings**, dbt build on full data PASS=73 WARN=1 (the expected 97 suspect timestamps) out of 74 nodes (19 models, 1 seed, 54 tests).
+Checks on 2026-12-21, before D-011: ruff and mypy clean, **81 tests pass with no warnings**, dbt build on full data PASS=73 WARN=1 (the expected 97 suspect timestamps) out of 74 nodes (19 models, 1 seed, 54 tests).
 
 ## 3. Branches
 
-- Work is on **`feature/case-study`** (from `develop`), committed locally, **not pushed**. Open a PR into `develop` when it has been reviewed.
-- PRs #1–#9 are merged into `develop`. **`main` still points at the first commit**; merging `develop` → `main` is part of the release.
-- GitHub repo `hamdan-ishfaq/docflow` is private. No tags.
+`main` is the released state. Work starts from `develop`, one branch per task, and returns by pull request.
 
 ## 4. Running it
 
@@ -81,14 +80,11 @@ Sources: `eval/results/rules.md`, `eval/results/migration.md`, `reports/cockpit_
 2. **Hand-check 20 findings per migration type** (`eval/migration_check_sheet.md`).
 3. **Build the Power BI report** from `powerbi/README.md`; save four screenshots to `docs/img/` and link the overview in the README.
 4. **Get SAP system access** (C_TS452 preparation) and run `docs/case-study/TEST_SCRIPTS.md`, with screenshots.
-5. Review `feature/case-study`, push, PR into `develop`.
-6. Release: demo video, merge to `main`, tag `v1.0.0`, make public.
-
-C_TS452 study comes before any optional work. Career and LinkedIn material stays outside the repo.
+5. Record a short demo video.
 
 ## 9. Working rules
 
-- Branch per task from `develop`; small commits; PRs into `develop`. No AI attribution anywhere.
+- Branch per task from `develop`; small commits; PRs into `develop`.
 - No number in the README unless a script in `eval/` produces it.
 - Update `docs/DECISIONS.md` when a choice changes; log what did not work in `docs/FAILURES.md`.
 - Raw data is never committed.

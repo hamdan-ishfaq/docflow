@@ -12,22 +12,7 @@ This is a learning and portfolio project, not a product. It is not affiliated wi
 
 ### Who it is for
 
-DocFlow is a portfolio project for an entry-level **SAP functional consultant role (MM first; SD and Ariba next)** at an SAP implementation partner. It is built to show, in an interview, functional understanding of procure-to-pay in S/4HANA, backed by the author's data background. It is not meant to show AI or ML skills; other projects already do that.
-
-### Hiring evidence
-
-Checked against job postings and company pages in December 2026, with Systems Limited (Pakistan, SAP Gold Partner) as the reference employer:
-
-| Finding | Evidence | What it means for DocFlow |
-|---|---|---|
-| Fresh graduates enter through a general one-year Management Trainee programme open to IT, technology, business and management graduates; hiring is a test (aptitude, technical) plus interviews | [Systems Limited trainees](https://www.systemsltd.com/trainees), [Glassdoor interview reports](https://www.glassdoor.com/Interview/Systems-Limited-Interview-Questions-E134601.htm) | A project does not get a fresh graduate hired. It helps in interviews and in being placed in the SAP practice and the right module |
-| SAP posts are for experienced hires: FICO (8–10 yrs, two full S/4HANA cycles), ABAP (5–6 yrs), BW, PS/PM; 60–70% onsite travel, Middle East experience preferred | [FICO](https://freehire.me/jobs/sap-fico-consultant-systems-limited-eb5lplwk), [ABAP](https://freehire.me/jobs/sap-abap-consultant-systems-limited-mtjziebo) | No public fresher SAP posting to copy, so the senior posts show what the practice values |
-| Even the ABAP post asks for **understanding of FI, MM and SD processes**, S/4HANA **greenfield/brownfield** projects, and **OData** | [ABAP](https://freehire.me/jobs/sap-abap-consultant-systems-limited-mtjziebo) | Process knowledge comes first. Migration and OData are worth building; ML is not |
-| The practice's work is S/4HANA implementation, ECC → S/4HANA conversion (e.g. Wafi Energy, RISE, five months) and managed services | [SAP alliance](https://www.systemsltd.com/sap-alliance), [Wafi Energy case study](https://www.systemsltd.com/case-studies/wafi-energy-sap-s4hana-conversion) | Junior functional staff typically start on data migration, testing and support, so migration readiness moves from "nice to have" to core |
-| S/4HANA MM roles elsewhere ask for procurement and inventory, vendor master data, FI integration and S/4HANA data migration | [Fujitsu](https://www.jobs.global.fujitsu.com/job/SAP-S4HANA-MM-Senior-Functional-Consultant-6080/6080-en_US), [HCLTech](https://careers.hcltech.com/job/SAP-S4HANA-Materials-Management-Product-Specialist/1363961355/) | Same priorities outside Pakistan |
-| Entry-level SAP programmes elsewhere require no prior SAP experience; certification is a plus | [SAP Young Professionals](https://www.sap.com/mena/training-certification/digital-skills-center.html) | The project complements a certification (C_TS452, S/4HANA Sourcing and Procurement); it does not replace one |
-
-**Conclusion:** the features that matter for this audience are the ones a functional consultant would recognise: match logic, tolerance keys, GR-based invoice verification, controls, Business Partner conversion and cut-over data. Prediction, an LLM assistant and deep process mining do not appear in any of these postings, so they are out of scope (section 3).
+People who run or improve a purchase-to-pay process: accounts-payable leads, SAP consultants and the engineers who work with them. Since D-011 it also shows the engineering around the analysis: a PySpark pipeline and a web app with an assistant.
 
 ### Business demand
 
@@ -118,7 +103,6 @@ Ordered by weight for an SAP functional role.
 
 ## 7. Scope guard
 
-- **Ship point A (about 4–5 weeks part-time, estimate):** match and control rules, migration readiness, a Power BI report on top of the finished data model. This is the release to show in interviews.
-- **Ship point B (optional):** OData API and configuration advice. Both were built before ship point A was finished; nothing more is added before C_TS452.
+- **Ship point A (about 4–5 weeks part-time, estimate):** match and control rules, migration readiness, a Power BI report on top of the finished data model. This is the first release.
+- **Ship point B (optional):** OData API and configuration advice. Both were built before ship point A was finished; D-011 later added the PySpark pipeline and the web app.
 - If time runs short, cut in this order: P2, then configuration advice, then the OData API. Never cut tests, the hand-labelled evaluation or migration readiness.
-- Time saved goes to the C_TS452 certification, not to new features.

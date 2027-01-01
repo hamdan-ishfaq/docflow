@@ -115,11 +115,11 @@ Reframes the repo around the documents a consultant hands a client.
 - [ ] `docs/FAILURES.md` complete
 - [ ] 3-minute demo video: one exception from KPI to evidence, then the migration report
 - [ ] Dataset credits and licences; "not affiliated with SAP SE"
-- [ ] Tag `v1.0.0`, make the repo public, pin it on your profile
+- [ ] Tag `v1.0.0`, make the repo public
 
 ## Deferred (P2, see D-008)
 
-SAP sandbox adapter, process-mining variants, order-to-cash model. Prediction and the LLM assistant are dropped.
+SAP sandbox adapter, process-mining variants, order-to-cash model. Prediction is dropped. The assistant was dropped here and added later in D-011.
 
 ---
 
