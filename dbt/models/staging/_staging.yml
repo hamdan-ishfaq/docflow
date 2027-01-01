@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_p2p_cases
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: match_flow
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["3-way match, invoice after GR", "3-way match, invoice before GR",
+                         "2-way match", "Consignment"]
+  - name: stg_p2p_events
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: case_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_p2p_cases')
+                field: case_id
+      - name: event_class
+        description: Every activity must be in the activity map.
+        data_tests: [not_null]
+      - name: event_ts
+        data_tests: [not_null]
+  - name: stg_p2p_items
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]

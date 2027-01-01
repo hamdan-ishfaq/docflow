@@ -1,0 +1,56 @@
+[project]
+name = "docflow"
+version = "0.1.0"
+description = "Supply chain process intelligence on SAP S/4HANA-shaped data"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dbt-duckdb>=1.11.1",
+    "duckdb>=2.0.1",
+    "fastapi>=0.165.1",
+    "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.55.0",
+    "xlsxwriter>=3.3.5",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "hypothesis>=6.170.28",
+    "mypy>=2.4.1",
+    "pytest>=8",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20261122",
+]
+spark = [
+    "delta-spark>=4.5,<4.6",
+    "jdk4py>=21,<22",
+    "pyspark>=4.3,<4.4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/docflow"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["spark: needs the optional spark group (uv sync --group spark)"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["docflow.rules.*"]
+strict = true

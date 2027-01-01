@@ -1,0 +1,21 @@
+// DocFlow measures. Optional: every KPI also works without DAX (see powerbi/README.md).
+// Create each one on the Items table: Home > New measure, paste one block.
+
+Items = COUNTROWS ( Items )
+
+Exceptions = SUM ( Items[Is Exception] )
+
+First-Pass Match Rate = AVERAGE ( Items[First Pass Clean] )          // format: Percentage, 1 decimal
+
+Touchless Rate = AVERAGE ( Items[Is Touchless] )                     // format: Percentage, 1 decimal
+
+Invoice To Clear Days (Median) = MEDIAN ( Items[Invoice To Clear Days] )   // format: 1 decimal
+
+Retro PO Share = AVERAGE ( Items[Is Retro PO] )                      // format: Percentage, 2 decimals
+
+SoD Conflicts = SUM ( Items[Is SoD Conflict] )
+
+Flagged Items = DISTINCTCOUNT ( Flags[Item ID] )
+
+// Share of the current filter's items, e.g. a spend area's part of all exceptions
+Exception Share = DIVIDE ( [Exceptions], CALCULATE ( [Exceptions], ALLSELECTED ( Items ) ) )

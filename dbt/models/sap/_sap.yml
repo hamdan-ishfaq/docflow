@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: ekko
+    description: Purchasing document header (EKKO).
+    columns:
+      - name: ebeln
+        data_tests: [unique, not_null]
+      - name: lifnr
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('lfa1')
+                field: lifnr
+  - name: ekpo
+    description: Purchasing document item (EKPO).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [ebeln, ebelp]
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: ebeln
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('ekko')
+                field: ebeln
+  - name: ekbe
+    description: Purchase order history (EKBE).
+    columns:
+      - name: belnr
+        data_tests: [unique, not_null]
+      - name: vgabe
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["1", "2", "3"]
+  - name: matdoc
+    description: Material document (MATDOC), goods movements for POs.
+    columns:
+      - name: mblnr
+        data_tests: [unique, not_null]
+      - name: bwart
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["101", "102"]
+  - name: rbkp
+    description: Supplier invoice header (RBKP).
+    columns:
+      - name: belnr
+        data_tests: [unique, not_null]
+  - name: rseg
+    description: Supplier invoice item (RSEG).
+    columns:
+      - name: belnr
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('rbkp')
+                field: belnr
+  - name: acdoca
+    description: Universal journal, vendor clearing lines (ACDOCA, reduced).
+    columns:
+      - name: belnr
+        data_tests: [unique, not_null]
+  - name: but000
+    description: Business Partner (BUT000).
+    columns:
+      - name: partner
+        data_tests: [unique, not_null]
+  - name: lfa1
+    columns:
+      - name: lifnr
+        data_tests: [unique, not_null]
+  - name: cvi_vend_link
+    columns:
+      - name: partner
+        data_tests: [unique, not_null]

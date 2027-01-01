@@ -1,0 +1,28 @@
+name: docflow
+version: "0.1.0"
+profile: docflow
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  # Events outside this window are kept but flagged as suspect timestamps.
+  log_window_start: "2017-01-01"
+  log_window_end: "2019-12-31"
+
+models:
+  docflow:
+    staging:
+      +materialized: view
+    sap:
+      +materialized: table
+    marts:
+      +materialized: table
+
+seeds:
+  docflow:
+    +column_types:
+      is_manual_touch: boolean

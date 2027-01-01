@@ -8,7 +8,7 @@ __pycache__/
 *.egg-info/
 
 # Data
-data/raw/
+data/
 *.duckdb
 *.duckdb.wal
 
@@ -19,10 +19,14 @@ dbt/dbt_packages/
 
 # Web
 node_modules/
-web/dist/
+powerbi/*.xlsx
 
 # Secrets and local
 .env
 private/
 CLAUDE.md
 .claude/
+dbt/.user.yml
+
+# Generated reports
+reports/
