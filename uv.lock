@@ -338,6 +338,19 @@ wheels = [
 ]
 
 [[package]]
+name = "delta-spark"
+version = "4.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "importlib-metadata" },
+    { name = "pyspark" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c6/7f/eefefec7e1aeee4601add0935cae1539b8d7aef60c7e9873a7a661e06730/delta_spark-4.5.0.tar.gz", hash = "sha256:39af4774fc737a2fb9a295d5b6b83494631deaf42d4fdffc1370bfa0080b984e", size = 46830, upload-time = "2026-12-12T02:02:44.376Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/03/49f45bfaf7df511a662d1edb8209773032257b34a09a370b667d15b7b36e/delta_spark-4.5.0-py3-none-any.whl", hash = "sha256:0c667f9ef4bf2952d687b6fa7a9f6ab8d6e103e3adb67361500a5081237bd021", size = 54969, upload-time = "2026-12-12T02:02:43.2Z" },
+]
+
+[[package]]
 name = "docflow"
 version = "0.1.0"
 source = { editable = "." }
@@ -360,6 +373,11 @@ dev = [
     { name = "ruff" },
     { name = "types-pyyaml" },
 ]
+spark = [
+    { name = "delta-spark" },
+    { name = "jdk4py" },
+    { name = "pyspark" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -380,6 +398,11 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.8" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261122" },
+]
+spark = [
+    { name = "delta-spark", specifier = ">=4.5,<4.6" },
+    { name = "jdk4py", specifier = ">=21,<22" },
+    { name = "pyspark", specifier = ">=4.3,<4.4" },
 ]
 
 [[package]]
@@ -533,15 +556,14 @@ wheels = [
 
 [[package]]
 name = "importlib-metadata"
-version = "10.2.0"
+version = "8.7.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "lazy-importer" },
     { name = "zipp" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a6/91/0ef39e4ef4407de276289a3759977ac3a8cc546f59c55d725750eae3f41b/importlib_metadata-10.2.0.tar.gz", hash = "sha256:9413a2029fd9ca5669d27f1386071bbfe3c7ebca0545692ec975088241fe1d79", size = 72457, upload-time = "2026-11-09T19:09:10.915Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f3/49/3b30cad09e7771a4982d9975a8cbf64f00d4a1ececb53297f1d9a7be1b10/importlib_metadata-8.7.1.tar.gz", hash = "sha256:49fef1ae6440c182052f407c8d34a68f72efc36db9ca90dc0113398f2fdde8bb", size = 57107, upload-time = "2025-12-21T10:00:19.278Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7f/61/0c0fae37eb561d8fddb788cbae0f227051628d70d67498a8a116c1f547d7/importlib_metadata-10.2.0-py3-none-any.whl", hash = "sha256:c7a4bf1c7479601f6b8e437cfc14f4f77028ba62a8f34ae95cd93d9774dfba51", size = 34109, upload-time = "2026-11-09T19:09:09.942Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/5e/f8e9a1d23b9c20a551a8a02ea3637b4642e22c2626e3a13a9a29cdea99eb/importlib_metadata-8.7.1-py3-none-any.whl", hash = "sha256:5a1f80bf1daa489495071efbb095d75a634cf28a8bc299581244063b53176151", size = 27865, upload-time = "2025-12-21T10:00:18.329Z" },
 ]
 
 [[package]]
@@ -560,6 +582,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/54/4d/e940025e2ce31a8ce1202635910747e5a87cc3a6a6bb2d00973375014749/isodate-0.7.2.tar.gz", hash = "sha256:4cd1aa0f43ca76f4a6c6c0292a85f40b35ec2e43e315b59f06e6d32171a953e6", size = 29705, upload-time = "2024-10-08T23:04:11.5Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/15/aa/0aca39a37d3c7eb941ba736ede56d689e7be91cab5d9ca846bde3999eba6/isodate-0.7.2-py3-none-any.whl", hash = "sha256:28009937d8031054830160fce6d409ed342816b543597cece116d966c6d99e15", size = 22320, upload-time = "2024-10-08T23:04:09.501Z" },
+]
+
+[[package]]
+name = "jdk4py"
+version = "21.0.13.1"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7d/65/ca8f75c99de1ddf01b7821391dcc2b67b2275f867f7f1e37f67b7a38ed2b/jdk4py-21.0.13.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:7df5a59ef40709acd6a380e8c7dc71b8cbfa86546ba9a98558736be5a45bff3e", size = 29903392, upload-time = "2026-11-23T09:39:56.232Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/f2/86211abb8a532b75ad6a9d5990fa39b989ce612e47c1e400d7dfefb50ea9/jdk4py-21.0.13.1-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:30773865a98fb13ebfd9fd578f3826db0f97dd53f4110b8319c1ab698b2f3b11", size = 31094390, upload-time = "2026-11-23T09:40:00.698Z" },
+    { url = "https://files.pythonhosted.org/packages/67/0e/29544bd75288b827ebb7f39970754f3abfa1e8c3bdc2358059a2304b860b/jdk4py-21.0.13.1-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:8b732a11659bacc97414a2f5f0d7b33cdf3feaa6f1e77346d419c9a68079bef2", size = 33789272, upload-time = "2026-11-23T09:40:04.962Z" },
+    { url = "https://files.pythonhosted.org/packages/09/9c/705fba90518488a5a48ab7820bb9d5f8194657def8d4c92be25a9184ef5f/jdk4py-21.0.13.1-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:0a33a1f5ebec0f92db30e5635c190ce25ab4dab94ac1cf97df24c08ce4158cbd", size = 34383283, upload-time = "2026-11-23T09:40:09.621Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/45/e82d71b89ee5a1df31e53a6a42c2cb832cb0e0333738acc98a3e93ebb093/jdk4py-21.0.13.1-py3-none-win_amd64.whl", hash = "sha256:12c4f7b98ba96cf74df6a8e90740e27b4e5b83c0c58e20dd7d7bede10868994b", size = 30864793, upload-time = "2026-11-23T09:40:14.159Z" },
 ]
 
 [[package]]
@@ -599,15 +633,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/19/74/a633ee74eb36c44aa6d1095e7cc5569bebf04342ee146178e2d36600708b/jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d", size = 32855, upload-time = "2025-09-08T01:34:59.186Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl", hash = "sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe", size = 18437, upload-time = "2025-09-08T01:34:57.871Z" },
-]
-
-[[package]]
-name = "lazy-importer"
-version = "0.1.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d9/23/d2c8308466a6831043ac3518e480c2e1a06b21a13e0a8f6542ab29cf592a/lazy_importer-0.1.0.tar.gz", hash = "sha256:b2e296716ce015c0cd80e57b940e52727c5b934b34b8656d5ce06bdd0ee5fbdd", size = 84008, upload-time = "2026-10-20T00:36:58.369Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/0a/28/7ded071d0975dcc6d5d106ffbf7b3ca420f7caa3b8a235fa604b6e37032a/lazy_importer-0.1.0-py3-none-any.whl", hash = "sha256:bd93fab7bef18e842eea02b839410954d37889140dc64ca4d9680aec6880c739", size = 12580, upload-time = "2026-10-20T00:36:57.176Z" },
 ]
 
 [[package]]
@@ -849,6 +874,15 @@ wheels = [
 ]
 
 [[package]]
+name = "py4j"
+version = "0.10.9.9"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/38/31/0b210511177070c8d5d3059556194352e5753602fa64b85b7ab81ec1a009/py4j-0.10.9.9.tar.gz", hash = "sha256:f694cad19efa5bd1dee4f3e5270eb406613c974394035e5bfc4ec1aba870b879", size = 761089, upload-time = "2025-01-15T03:53:18.624Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bd/db/ea0203e495be491c85af87b66e37acfd3bf756fd985f87e46fc5e3bf022c/py4j-0.10.9.9-py2.py3-none-any.whl", hash = "sha256:c7c26e4158defb37b0bb124933163641a2ff6e3a3913f7811b0ddbe07ed61533", size = 203008, upload-time = "2025-01-15T03:53:15.648Z" },
+]
+
+[[package]]
 name = "pyarrow"
 version = "26.0.1"
 source = { registry = "https://pypi.org/simple" }
@@ -916,6 +950,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/49/2e/ced460408999b33da
 wheels = [
     { url = "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl", hash = "sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9", size = 1250147, upload-time = "2026-08-17T08:02:44.912Z" },
 ]
+
+[[package]]
+name = "pyspark"
+version = "4.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "py4j" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/46/b2/4e28aaffe28db4745ac5df3ee9115719c1b5da5cce4106bee99c82d1eb2c/pyspark-4.3.0.tar.gz", hash = "sha256:e8c517948eff7088a7aa07449aa8eafa4a15a8d50319de2525a6fd26622476c6", size = 455910862, upload-time = "2026-10-30T15:30:57.079Z" }
 
 [[package]]
 name = "pytest"

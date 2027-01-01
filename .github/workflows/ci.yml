@@ -29,6 +29,24 @@ jobs:
         run: uv run python -m docflow.webexport
 
 
+  spark:
+    runs-on: ubuntu-latest
+    env:
+      DOCFLOW_DB: data/ci.duckdb
+      DOCFLOW_SPARK_MEMORY: 2g
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --group spark
+      - name: DuckDB build of the 5,000-item sample
+        run: |
+          uv run python -m docflow.ingest.sample load
+          uv run dbt build --project-dir dbt --profiles-dir dbt --vars '{full_data: false}'
+      - run: make spark spark-parity
+      - run: uv run pytest -q tests/spark
+
   web:
     runs-on: ubuntu-latest
     defaults:
