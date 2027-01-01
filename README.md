@@ -4,10 +4,11 @@ A procure-to-pay review of a real company, done the way an SAP MM consultant wou
 
 The data is the **BPI Challenge 2019** event log from a multinational coatings and paints manufacturer: 251,734 PO items and 1,595,923 events, rebuilt into S/4HANA-shaped tables (EKKO, EKPO, EKBE, MATDOC, RBKP/RSEG, ACDOCA, Business Partner/CVI).
 
-Around the analysis there are three pieces of engineering:
+Around the analysis there are four pieces of engineering:
 
 - **[Web app](web/README.md)** (Next.js, TypeScript, PostgreSQL): a work queue for the person who handles blocked invoices, with the events that prove each problem and an approval step.
 - **AI assistant** in that app: it calls typed tools and can only propose an action. Code writes every fact it shows, and the model chooses which facts answer the question. In an earlier version the model wrote the sentences and cited real events for false claims ([D-011](docs/DECISIONS.md)).
+- **Tool server** in that app (MCP, off by default): a support inbox can ask why a supplier's invoice is not paid ([below](#connect-to-nexus)).
 - **[PySpark pipeline](docs/SPARK.md)** (Delta Lake, bronze, silver and gold): the same rules on Spark, compared with the DuckDB build column by column. Identical on all 251,734 items.
 
 ```bash
@@ -101,6 +102,34 @@ make test lint  # pytest, ruff, mypy
 ```
 
 No time for the download? `make sample` loads a committed 5,000-item sample; then `make build SAMPLE=1`. DuckDB is capped at 4 GB of memory per process (`DOCFLOW_MEMORY_LIMIT`), and allows one writer at a time.
+
+## Connect to NEXUS
+
+[NEXUS](https://github.com/hamdan-ishfaq/NEXUS) is a support inbox whose agents read a business's own systems over MCP. DocFlow can be one of those systems: a supplier writes "why have I not been paid for order 4508076346?", and the agents look the order up. The facts come from the 5,000-item sample, which is a 2018-2019 log, and no SAP system is connected.
+
+Start the web app with a token (16 characters or more; without one `/api/mcp` answers 404):
+
+```bash
+cd web
+DOCFLOW_MCP_TOKEN=<random token> npm run dev
+```
+
+Then give NEXUS (API and worker) in `backend/.env`:
+
+```bash
+MCP_SERVERS='[{"business_id": "<your business id>", "name": "DocFlow", "url": "http://127.0.0.1:3000/api/mcp", "token": "<the same token>", "read": ["lookup_purchase_order", "explain_invoice_block"]}]'
+```
+
+NEXUS accepts a token over plain `http` only with `ENVIRONMENT=development` or `test`; otherwise use the `https` address of the deployed app. `MCP_SERVERS` replaces the NEXUS demo's sample shop for that business.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `lookup_purchase_order` | `supplier_number`, `purchase_order` | up to 10 items: paid or not, invoice and payment dates |
+| `explain_invoice_block` | the same, and optionally `item` | facts about payment block, goods receipt, invoice and payment, with the event IDs that prove them |
+
+Both only read, and answers stay under 2,000 characters, where NEXUS cuts them. There is no tool that acts: releasing a block stays in the web app, with a person.
+
+**What is checked and what is not.** The token proves that the caller is your inbox. It does not prove which supplier wrote the message. The supplier number and the order must belong together, and an order of another supplier gets the same answer as one that does not exist, but anyone who knows both numbers gets the facts. A real system would take the supplier number from a verified sender (the e-mail address in the vendor master), which this data does not have, so keep a person approving every reply. Suppliers are not told user IDs, segregation-of-duties findings or anything about other suppliers. Requests are limited to 120 a minute per address; without `DATABASE_URL` that count is kept by each server instance on its own.
 
 ## Documents
 

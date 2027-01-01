@@ -179,3 +179,19 @@
 **Why the model does not write the answer:** In the first version the model wrote sentences and cited events, and code checked that the events existed. In a live test it cited real events for two false claims: that an invoice came before the goods, and that the price differed. Now code writes every fact from the data and the model only chooses which facts answer the question.
 **Consequences:** Two engines must agree: `make spark-parity` compares every column and fails on any difference. The assistant cannot say anything that is not already a fact in the code.
 **Revisit if:** A question needs a fact the tools do not offer: add the fact, do not loosen the rule.
+
+## D-012: A read-only tool server inside the web app, and a check on the web seed
+**Date:** 2027-01-02 · **Status:** Accepted
+
+**Context:** A supplier who asks "why have I not been paid?" writes to a support inbox, not to accounts payable. The facts that answer it are already in the web app.
+
+| Option | Good | Bad |
+|---|---|---|
+| A route in the web app | Same data, services and counter; one deployment | Adds the MCP SDK to the app |
+| A separate Python server on DuckDB | Reads the full log | Writes the fact sentences a second time; needs its own hosting |
+
+**Decision:** The first option: `/api/mcp`, off unless a token is set, with two look-ups and no action.
+**Why no action:** A proposal belongs to one browser visitor, so a proposal from the inbox would reach nobody. A shared list on a public demo would let anyone approve it. NEXUS has its own approval step.
+**Seed check:** The app answers from the committed `web/seed/seed.json.gz`, which CI rewrote and never compared. `docflow.webexport --check` now fails when it differs from the build.
+**Consequences:** The token identifies the inbox, not the supplier. A change to rules or models needs a new export in the same commit.
+**Revisit if:** There is a verified sender to take the supplier number from.
