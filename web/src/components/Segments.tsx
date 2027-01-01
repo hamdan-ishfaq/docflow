@@ -1,6 +1,8 @@
-import type { Segment } from '@/server/agent/types'
+import type { Segment, ToolName } from '@/server/agent/types'
 
-const TOOL_NAMES: Record<string, string> = {
+const TOOL_NAMES: Record<ToolName, string> = {
+  get_item_trace: 'event history',
+  propose_action: 'proposal',
   vendor_history: 'supplier history',
   config_advice: 'setting advice',
   find_similar_items: 'similar items',
@@ -19,8 +21,7 @@ export function Segments({ segments }: { segments: Segment[] }) {
               E{id}
             </a>
           ))}
-          {s.proof === 'tool' && <span className="chip">from {TOOL_NAMES[s.tool!]}</span>}
-          {s.proof === 'none' && <span className="chip chip-fault">no event proof</span>}
+          {s.eventIds.length === 0 && <span className="chip">from {TOOL_NAMES[s.tool]}</span>}
         </li>
       ))}
     </ul>

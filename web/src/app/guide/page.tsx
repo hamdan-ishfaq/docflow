@@ -6,9 +6,9 @@ import { Segments } from '@/components/Segments'
 import { Timeline } from '@/components/Timeline'
 import { ACTIONS, allowedActions } from '@/lib/actions'
 import { days } from '@/lib/labels'
-import { checkCitations } from '@/server/agent/citations'
 import { explainItem } from '@/server/agent/rules'
 import { createToolbox, type ToolContext } from '@/server/agent/tools'
+import type { Segment } from '@/server/agent/types'
 import { getDb } from '@/server/db/client'
 import { myProposals } from '@/server/page'
 import { getItem } from '@/server/services/items'
@@ -16,7 +16,7 @@ import { getMeta } from '@/server/services/overview'
 
 export const dynamic = 'force-dynamic'
 
-const STEPS = ['Evidence', 'Why', 'Proposed fix', 'Approval']
+const STEPS = ['Evidence', 'What we know', 'Proposed fix', 'Approval']
 
 export default async function Guide({
   searchParams,
@@ -31,12 +31,11 @@ export default async function Guide({
   const main = allowedActions(item.reasonCode)[0]!
 
   // Step 2 is the rule-based explanation: it costs no model request and writes nothing.
-  let segments: ReturnType<typeof checkCitations>['segments'] = []
+  let segments: Segment[] = []
   if (step === 2) {
     const context: ToolContext = { db, visitorId: 'guide', source: 'rules' }
     const toolbox = createToolbox(context)
-    const text = await explainItem(context, toolbox, guidedCaseId, () => {}, { propose: false })
-    segments = checkCitations(text, toolbox.seen).segments
+    segments = await explainItem(context, toolbox, guidedCaseId, () => {}, { propose: false })
   }
   const proposals = step >= 3 ? await myProposals(guidedCaseId) : []
 
@@ -79,7 +78,7 @@ export default async function Guide({
         {step === 2 && (
           <>
             <h1 id="step-title" className="text-2xl font-bold">
-              Why it was blocked
+              What the log proves
             </h1>
             <p className="max-w-prose">
               A payment block is a stop mark: a blocked invoice is not paid. The codes after a
@@ -160,7 +159,7 @@ export default async function Guide({
         <AgentPanel
           caseId={guidedCaseId}
           title="Ask about this item"
-          suggestions={['Why was this invoice blocked?', 'Is this common for this supplier?']}
+          suggestions={['What happened to this invoice?', 'Is this common for this supplier?']}
         />
       )}
     </>

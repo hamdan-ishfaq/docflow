@@ -7,12 +7,12 @@ import type { Db } from '../db/types'
 import { createProposal } from '../services/approvals'
 import { caseIdSchema, queueSchema } from '../services/items'
 import { take } from '../services/limits'
-import { checkCitations } from './citations'
+import { chosenFacts } from './facts'
 import { BudgetError, runModelAgent } from './loop'
 import type { ChatModel } from './model'
 import { explainItem, explainQueue } from './rules'
 import { createToolbox, type ToolContext } from './tools'
-import type { AgentMessage, Answer, Step } from './types'
+import { toSegment, type AgentMessage, type Answer, type Step } from './types'
 
 export const askSchema = z
   .object({
@@ -105,12 +105,12 @@ export async function answerQuestion({
           (await take(db, `address:${today()}`, address, limits.visitor * 3)) &&
           (await take(db, `model:${today()}`, 'all', limits.daily)),
       })
-      const checked = checkCitations(text, toolbox.seen)
-      if (checked.segments.length > 0) {
+      const segments = chosenFacts(text, toolbox.facts).map(toSegment)
+      if (segments.length > 0) {
         const answer = {
           mode: 'model' as const,
-          note: `Written by an AI model (${model.name}). Citations were checked in code.`,
-          ...checked,
+          note: `An AI model (${model.name}) chose these facts. Each sentence is written by code from the log.`,
+          segments,
         }
         await db
           .insert(s.answerCache)
@@ -134,7 +134,7 @@ export async function answerQuestion({
         })
         return
       }
-      fallback = 'Rule-based answer: the AI answer had no sentence that passed the check.'
+      fallback = 'Rule-based answer: the AI model chose no fact.'
     } catch (error) {
       if (!(error instanceof BudgetError)) console.error('agent:', (error as Error).message)
       fallback =
@@ -146,15 +146,15 @@ export async function answerQuestion({
 
   const context: ToolContext = { db, visitorId, source: 'rules', queue }
   const toolbox = createToolbox(context)
-  const text = input.caseId
+  const facts = input.caseId
     ? await explainItem(context, toolbox, input.caseId, onStep)
-    : await explainQueue(context, toolbox, onStep)
+    : await explainQueue(toolbox, onStep)
   emit({
     type: 'answer',
     answer: {
       mode: 'rules',
       note: fallback,
-      ...checkCitations(text, toolbox.seen),
+      segments: facts.map(toSegment),
       proposals: toolbox.proposals,
       cached: false,
     },

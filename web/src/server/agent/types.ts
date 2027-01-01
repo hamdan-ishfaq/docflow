@@ -13,18 +13,17 @@ export type Step = { tool: ToolName; input: string; found: string; ok: boolean }
 
 export type Segment = {
   text: string
-  /** event: proven by event IDs. tool: figures match a tool result. none: not checked. */
-  proof: 'event' | 'tool' | 'none'
+  /** The events behind the sentence. Empty for counts and for what the log lacks. */
   eventIds: number[]
-  tool?: ToolName
+  tool: ToolName
 }
+
+export const toSegment = ({ text, eventIds, tool }: Segment): Segment => ({ text, eventIds, tool })
 
 export type Answer = {
   mode: 'model' | 'rules'
   note: string
   segments: Segment[]
-  /** Sentences removed because they cited something the tools never returned. */
-  removed: number
   proposals: ProposalView[]
   cached: boolean
 }

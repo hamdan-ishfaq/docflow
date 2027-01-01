@@ -24,10 +24,10 @@ export default async function Start() {
           </h1>
           <p className="max-w-prose text-lg">
             A supplier sent a bill. SAP, the company’s business software, put a stop on it. DocFlow
-            shows why, with the events that prove it, and what to do next.
+            shows what happened, with the events that prove it, and what to do next.
           </p>
           <Link href="/guide" className="btn btn-main text-lg">
-            See why it is blocked
+            See what happened
           </Link>
           <p className="text-sm text-soft">
             A real case from a public, anonymised log. It is shown as it happened; the block was

@@ -12,14 +12,14 @@ test('guided run: from the blocked invoice to an approval', async ({ page }) => 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('could not be paid')
   await fits(page)
-  await page.getByRole('link', { name: 'See why it is blocked' }).click()
+  await page.getByRole('link', { name: 'See what happened' }).click()
 
   await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible()
   await expect(page.getByText('Proof for: Blocked for payment')).toBeVisible()
   await fits(page)
-  await page.getByRole('link', { name: 'Next: why' }).click()
+  await page.getByRole('link', { name: 'Next: what we know' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Why it was blocked' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What the log proves' })).toBeVisible()
   await expect(page.getByText('The goods arrived on')).toBeVisible()
   await fits(page)
   await page.getByRole('link', { name: 'Next: proposed fix' }).click()
@@ -106,7 +106,7 @@ test('the keyboard reaches the main action', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'See why it is blocked' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'See what happened' })).toBeFocused()
 })
 
 test('the API rejects bad input and foreign origins', async ({ request }) => {

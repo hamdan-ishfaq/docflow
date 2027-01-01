@@ -12,7 +12,15 @@ import {
   vendorHistory,
   type QueueQuery,
 } from '../services/items'
-import { emptySeen, numbersIn, type Seen } from './citations'
+import {
+  configFacts,
+  itemFacts,
+  queueFacts,
+  similarFacts,
+  vendorFacts,
+  type Fact,
+  type NewFact,
+} from './facts'
 import type { Step, ToolName } from './types'
 
 export type ToolContext = {
@@ -24,8 +32,6 @@ export type ToolContext = {
   /** Set when the question is about a work queue, not one item. */
   queue?: QueueQuery
 }
-
-const MAX_EVENTS = 40
 
 const schemas = {
   get_item_trace: z.object({ case_id: caseIdSchema }),
@@ -41,7 +47,7 @@ const schemas = {
 } satisfies Record<ToolName, z.ZodType>
 
 const descriptions: Record<ToolName, string> = {
-  get_item_trace: 'All events of one PO item, its status, and which events prove each finding.',
+  get_item_trace: 'What happened to one PO item, in facts, and the events that prove its problem.',
   find_similar_items: 'Other items with the same problem at the same supplier or spend area.',
   vendor_history: 'How often items of one supplier have a problem (sample data).',
   config_advice: 'Where settings could be reviewed in one spend area (sample data).',
@@ -68,10 +74,11 @@ export function toolDefinitions(withQueue: boolean) {
 
 export type ToolResult = { step: Step; output: unknown }
 
-/** One run's toolbox. It remembers what was returned, for the citation check. */
+/** One run's toolbox. It remembers every fact and event it returned. */
 export function createToolbox(context: ToolContext) {
   const { db } = context
-  const seen: Seen = emptySeen()
+  const facts: Fact[] = []
+  const seenEvents = new Set<number>()
   const proposals: ProposalView[] = []
 
   async function execute(name: string, args: unknown): Promise<ToolResult> {
@@ -84,12 +91,20 @@ export function createToolbox(context: ToolContext) {
     const parsed = schemas[tool].safeParse(args)
     if (!parsed.success) return fail(tool, 'The tool input was not valid.')
 
-    const done = (input: string, found: string, output: unknown): ToolResult => {
-      const known = seen.numbers.get(tool) ?? new Set<string>()
-      for (const n of numbersIn(JSON.stringify(output))) known.add(n)
-      seen.numbers.set(tool, known)
-      return { step: { tool, input, found, ok: true }, output }
-    }
+    const done = (input: string, found: string, output: unknown): ToolResult => ({
+      step: { tool, input, found, ok: true },
+      output,
+    })
+    /** Number the facts for this run. The model gets the ID and the sentence. */
+    const number = (found: NewFact[]) =>
+      found.map(({ kind, text, eventIds = [] }) => {
+        let fact = facts.find((f) => f.text === text)
+        if (!fact) {
+          fact = { id: `F${facts.length + 1}`, kind, text, eventIds, tool }
+          facts.push(fact)
+        }
+        return { id: fact.id, fact: fact.text }
+      })
 
     switch (tool) {
       case 'get_item_trace': {
@@ -97,31 +112,17 @@ export function createToolbox(context: ToolContext) {
         const detail = await getItem(db, case_id)
         if (!detail) return fail(tool, `No item ${case_id}.`)
         const { item, events } = detail
-        // Long histories would use up the model's token allowance: send the start and all proof.
-        const sent = events.filter((e, i) => i < MAX_EVENTS || e.proves.length > 0)
-        for (const e of sent) seen.eventIds.add(e.eventId)
+        for (const e of events) seenEvents.add(e.eventId)
         const proof = events.filter((e) => e.proves.length > 0)
         return done(
           case_id,
           `${events.length} events; ${proof.length} of them prove a finding. Status: ${reasonShort(item.reasonCode)}.`,
           {
-            case_id,
+            facts: number(itemFacts(detail)),
             vendor: item.vendorName,
             spend_area: item.spendArea,
-            match_flow: item.flow,
-            status: item.status,
-            reason: item.reasonCode,
-            flags: item.flagCodes,
-            days_blocked: item.blockedDays,
             allowed_actions: allowedActions(item.reasonCode),
-            events_not_shown: events.length - sent.length,
-            events: sent.map((e) => ({
-              id: `E${e.eventId}`,
-              time: e.ts,
-              activity: e.activity,
-              by: e.userKind,
-              proves: e.proves,
-            })),
+            proof_event_ids: proof.map((e) => e.eventId),
           },
         )
       }
@@ -129,7 +130,7 @@ export function createToolbox(context: ToolContext) {
         const { case_id } = parsed.data as z.infer<typeof schemas.find_similar_items>
         const found = await similarItems(db, case_id)
         if (!found) return fail(tool, `No item ${case_id}.`)
-        return done(case_id, `${found.items.length} similar items.`, found)
+        return done(case_id, `${found.items.length} similar items.`, { facts: number(similarFacts(found)) })
       }
       case 'vendor_history': {
         const { vendor } = parsed.data as z.infer<typeof schemas.vendor_history>
@@ -138,7 +139,7 @@ export function createToolbox(context: ToolContext) {
         return done(
           vendor,
           `${found.blocked} of ${found.items} items blocked (${found.blockRatePct}%); typical wait ${days(found.medianWaitDays)}.`,
-          found,
+          { facts: number(vendorFacts(found)) },
         )
       }
       case 'config_advice': {
@@ -148,19 +149,21 @@ export function createToolbox(context: ToolContext) {
         return done(
           spend_area,
           advice.length ? advice.join('; ') : 'No setting advice for this spend area.',
-          found,
+          { facts: number(configFacts(found)) },
         )
       }
       case 'summarize_queue': {
         if (!context.queue) return fail(tool, 'There is no work queue in this question.')
         const found = await queueSummary(db, context.queue)
-        return done('current filters', `${found.items} items match the filters.`, found)
+        return done('current filters', `${found.items} items match the filters.`, {
+          facts: number(queueFacts(found)),
+        })
       }
       case 'propose_action': {
         const input = parsed.data as z.infer<typeof schemas.propose_action>
         if (context.caseId && input.case_id !== context.caseId)
           return fail(tool, 'Refused: a proposal must be about the item on the screen.')
-        const invented = input.event_ids.filter((id) => !seen.eventIds.has(id))
+        const invented = input.event_ids.filter((id) => !seenEvents.has(id))
         if (invented.length > 0)
           return fail(tool, `Refused: events ${invented.join(', ')} were not returned by a tool.`)
         try {
@@ -168,7 +171,7 @@ export function createToolbox(context: ToolContext) {
             visitorId: context.visitorId,
             caseId: input.case_id,
             action: input.action,
-            // Fixed text: free text from a model would bypass the citation check.
+            // Fixed text: a model's own words are never shown.
             rationale: ACTIONS[input.action].detail,
             eventIds: input.event_ids,
             source: context.source,
@@ -186,5 +189,5 @@ export function createToolbox(context: ToolContext) {
     }
   }
 
-  return { execute, seen, proposals }
+  return { execute, facts, proposals }
 }

@@ -40,9 +40,10 @@ Derived from BPI Challenge 2019 (CC BY 4.0, B.F. van Dongen, 4TU.ResearchData).
 ## The assistant
 
 - Tools are typed (zod). Every step is streamed to the screen.
-- Every sentence is checked in code. One that cites an event no tool returned is
-  removed; one with no event is marked. The check proves that a cited event
-  exists, not that the sentence reads it correctly.
+- The model never writes a sentence that is shown. Tools return numbered facts,
+  written by code from the data, and the model chooses which ones answer the
+  question. An earlier version let it write freely with citations. In a live
+  test it cited real events for two false claims, so citations were not enough.
 - It can only propose. A person approves or rejects, once. Unique constraints on
   the proposal and the idempotency key enforce that, and each step is logged.
 - Actions are **simulated**. No SAP system is connected.

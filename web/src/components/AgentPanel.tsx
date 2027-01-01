@@ -124,11 +124,6 @@ export function AgentPanel({
               {answer.cached && ' Saved answer from earlier.'}
             </p>
             <Segments segments={answer.segments} />
-            {answer.removed > 0 && (
-              <p className="text-sm text-fault">
-                Sentences removed because they pointed to proof that does not exist: {answer.removed}
-              </p>
-            )}
             {answer.proposals.map((p) => (
               <ProposalCard key={p.id} initial={p} />
             ))}

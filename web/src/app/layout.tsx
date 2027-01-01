@@ -5,8 +5,8 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'DocFlow: why is this invoice blocked?',
-  description: 'See which purchase invoices did not match, why, and the events that prove it.',
+  title: 'DocFlow: what stopped this invoice?',
+  description: 'See which purchase invoices had a problem, what happened, and the events that prove it.',
 }
 
 // Runs before the first paint, so the page does not flash the wrong colours.

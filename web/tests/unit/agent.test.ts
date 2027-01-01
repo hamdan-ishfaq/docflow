@@ -43,7 +43,7 @@ async function ask(
 const trace = () => call('get_item_trace', { case_id: caseId })
 
 describe('agent loop', () => {
-  it('calls tools, streams each step and checks the citations', async () => {
+  it('calls tools, streams each step and shows the chosen facts in order', async () => {
     const model = scripted(
       trace(),
       call('propose_action', {
@@ -51,7 +51,7 @@ describe('agent loop', () => {
         action: 'release_block',
         event_ids: [release],
       }),
-      say(`The block was removed later. [E${release}] The price was wrong. [E999999] Check it.`),
+      say('F6 F2 F999'),
     )
     const { steps, answer } = await ask(model)
     expect(steps.map((x) => [x.tool, x.ok])).toEqual([
@@ -59,11 +59,29 @@ describe('agent loop', () => {
       ['propose_action', true],
     ])
     expect(answer.mode).toBe('model')
-    expect(answer.removed).toBe(1)
-    expect(answer.segments.map((x) => x.proof)).toEqual(['event', 'none'])
+    expect(answer.segments.map((x) => x.text.slice(0, 20))).toEqual([
+      'The invoice was paid',
+      'The goods arrived on',
+    ])
     expect(answer.proposals[0]).toMatchObject({ action: 'release_block', decision: null })
     // The tool result went back to the model as a tool message.
     expect(model.requests[1]!.messages.at(-1)).toMatchObject({ role: 'tool' })
+  })
+
+  it('never shows a sentence the model wrote', async () => {
+    // Both claims came from a real model. The goods came first, and the log has no prices.
+    const invented =
+      'The invoice was recorded before the goods receipt. [F4] The invoice price differed from the order. [F2]'
+    const { answer } = await ask(scripted(trace(), say(invented)))
+    const shown = answer.segments.map((x) => x.text).join(' ')
+    expect(shown).toContain('The goods receipt came before the invoice.')
+    expect(shown).not.toMatch(/recorded before|differed/)
+  })
+
+  it('lets rules answer when the model chooses no known fact', async () => {
+    const { answer } = await ask(scripted(trace(), say('The price was wrong. F999')))
+    expect(answer.mode).toBe('rules')
+    expect(answer.note).toContain('chose no fact')
   })
 
   it('refuses a proposal built on events no tool returned', async () => {
@@ -74,7 +92,8 @@ describe('agent loop', () => {
           action: 'release_block',
           event_ids: [release],
         }),
-        say('Done.'),
+        call('vendor_history', { vendor: 'vendor_0124' }),
+        say('F1'),
       ),
     )
     expect(steps[0]).toMatchObject({ tool: 'propose_action', ok: false })
@@ -97,9 +116,9 @@ describe('agent loop', () => {
 
   it('survives a bad tool name and bad arguments', async () => {
     const { steps, answer } = await ask(
-      scripted(call('delete_everything', {}), call('get_item_trace', { case_id: 'x' }), say('Ok.')),
+      scripted(call('delete_everything', {}), call('get_item_trace', { case_id: 'x' }), trace(), say('F1')),
     )
-    expect(steps.map((x) => x.ok)).toEqual([false, false])
+    expect(steps.map((x) => x.ok)).toEqual([false, false, true])
     expect(answer.mode).toBe('model')
   })
 
@@ -112,8 +131,9 @@ describe('agent loop', () => {
   })
 
   it('answers about the work queue', async () => {
-    const model = scripted(call('summarize_queue', {}), say('Many are blocked.'))
-    const { steps } = await ask(model, randomUUID(), { queue: true })
+    const model = scripted(call('summarize_queue', {}), say('F3'))
+    const { steps, answer } = await ask(model, randomUUID(), { queue: true })
+    expect(answer.segments[0]!.text).toContain('has the most of them')
     expect(steps[0]).toMatchObject({ tool: 'summarize_queue', ok: true })
   })
 
@@ -126,7 +146,7 @@ describe('agent loop', () => {
         action: 'release_block',
         event_ids: [release],
       }),
-      say(`Released. [E${release}]`),
+      say('F5'),
     )
     const a = await ask(first, question)
     const second = scripted(new Error('must not be called'))
@@ -143,7 +163,6 @@ describe('rule-based fallback', () => {
     expect(answer.mode).toBe('rules')
     expect(answer.note).toContain('Rule-based')
     expect(steps.map((x) => x.tool)).toContain('vendor_history')
-    expect(answer.removed).toBe(0)
     expect(answer.segments.some((x) => x.eventIds.includes(release))).toBe(true)
     expect(answer.proposals[0]!.source).toBe('rules')
   })
@@ -164,7 +183,7 @@ describe('rule-based fallback', () => {
 
   it('explains the queue', async () => {
     const { answer } = await ask(null, 'Where to start?', { queue: true })
-    expect(answer.segments.every((x) => x.proof !== 'none')).toBe(true)
+    expect(answer.segments).toHaveLength(5)
   })
 })
 
