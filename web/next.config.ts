@@ -7,6 +7,8 @@ const config: NextConfig = {
   outputFileTracingIncludes: { '/**': ['./seed/**', './drizzle/**'] },
   turbopack: { root: import.meta.dirname },
   poweredByHeader: false,
+  // `next dev` would otherwise write its own AGENTS.md into this folder.
+  agentRules: false,
 }
 
 export default config
