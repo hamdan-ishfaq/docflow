@@ -1,17 +1,20 @@
 """Write the web app's seed file from the built DuckDB sample.
 
 Run, after loading the sample and running dbt build (see .github/workflows/ci.yml):
-    uv run python -m docflow.webexport
+    uv run python -m docflow.webexport           # write the file
+    uv run python -m docflow.webexport --check   # fail if the committed file is stale
 
 The seed holds the sample items, their events, flags, evidence and config advice,
 plus the full-data KPIs parsed from eval/results. It carries no amounts.
 """
 
+import argparse
 import gzip
 import json
 import re
 import statistics
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -160,9 +163,51 @@ def write(seed: dict[str, Any], out: Path = OUT) -> int:
     return out.stat().st_size
 
 
-def main() -> int:
+def differences(seed: dict[str, Any], committed: Path = OUT) -> list[str]:
+    """What the committed seed says differently from this export, one line per part.
+
+    The web app and its tool server answer from the committed file, so a rule or
+    model change that is not exported would leave them giving the old answers.
+    Content is compared, not bytes: compression differs between zlib versions.
+    """
+    old = json.loads(gzip.decompress(committed.read_bytes()))
+    new = json.loads(json.dumps(seed))
+    found = []
+    for key in sorted(old.keys() | new.keys()):
+        was, now = old.get(key), new.get(key)
+        if was == now:
+            continue
+        if not (isinstance(was, dict) and isinstance(now, dict) and "rows" in now):
+            found.append(f"{key}: the value differs")
+        elif was.get("columns") != now["columns"]:
+            found.append(f"{key}: the columns differ")
+        else:
+            # Rows as text, so that repeated rows are counted and lists can be compared.
+            before = Counter(json.dumps(r) for r in was["rows"])
+            after = Counter(json.dumps(r) for r in now["rows"])
+            gone, added = (before - after).total(), (after - before).total()
+            if gone or added:
+                found.append(f"{key}: {gone} rows only in the file, {added} only in the build")
+            else:
+                found.append(f"{key}: the same rows in another order")
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Write or check the web app's seed file.")
+    parser.add_argument("--check", action="store_true", help="compare, do not write")
+    args = parser.parse_args(argv)
     with duckdb.connect(str(DB_PATH), read_only=True, config=DUCKDB_CONFIG) as con:
         seed = export(con, RULES_MD.read_text())
+    if args.check:
+        stale = differences(seed, OUT)
+        for line in stale:
+            print(line, file=sys.stderr)
+        if stale:
+            print(f"{OUT} is stale: run `python -m docflow.webexport`", file=sys.stderr)
+            return 1
+        print(f"{OUT} is in step with the build")
+        return 0
     size = write(seed)
     print(
         f"items={len(seed['items']['rows'])} events={len(seed['events']['rows'])} "
